@@ -1,0 +1,85 @@
+import atexit
+from neo4j import GraphDatabase
+
+class Neo4jConnection:
+    """Neo4j database connection manager"""
+
+    def __init__(self):
+        self.driver = None
+
+    def init_app(self, app):
+        """Initialize Neo4j connection with Flask app"""
+        uri = app.config['NEO4J_URI']
+        username = app.config['NEO4J_USERNAME']
+        password = app.config['NEO4J_PASSWORD']
+
+        self.driver = GraphDatabase.driver(uri, auth=(username, password))
+
+        # Test connection
+        try:
+            self.driver.verify_connectivity()
+            app.logger.info(f"Connected to Neo4j at {uri}")
+        except Exception as e:
+            app.logger.error(f"Failed to connect to Neo4j: {e}")
+            raise
+
+        # Register cleanup on app shutdown (not per-request)
+        atexit.register(self.close)
+
+    def close(self):
+        """Close the Neo4j driver connection"""
+        if self.driver:
+            self.driver.close()
+            self.driver = None
+
+    def get_session(self):
+        """Get a Neo4j session"""
+        if not self.driver:
+            raise RuntimeError("Neo4j driver not initialized. Call init_app first.")
+        return self.driver.session()
+
+    def _convert_neo4j_types(self, data):
+        """Convert Neo4j types to JSON-serializable Python types"""
+        if isinstance(data, dict):
+            return {key: self._convert_neo4j_types(value) for key, value in data.items()}
+        elif isinstance(data, list):
+            return [self._convert_neo4j_types(item) for item in data]
+        elif hasattr(data, 'iso_format'):  # Neo4j DateTime, Date, Time
+            return data.iso_format()
+        else:
+            return data
+
+    def execute_query(self, query, parameters=None):
+        """
+        Execute a query and return results
+
+        Args:
+            query: Cypher query string
+            parameters: Dictionary of parameters for the query
+
+        Returns:
+            List of records with Neo4j types converted to JSON-serializable types
+        """
+        with self.get_session() as session:
+            result = session.run(query, parameters or {})
+            records = [record.data() for record in result]
+            return [self._convert_neo4j_types(record) for record in records]
+
+    def execute_write(self, query, parameters=None):
+        """
+        Execute a write transaction
+
+        Args:
+            query: Cypher query string
+            parameters: Dictionary of parameters for the query
+
+        Returns:
+            List of records with Neo4j types converted to JSON-serializable types
+        """
+        with self.get_session() as session:
+            result = session.run(query, parameters or {})
+            records = [record.data() for record in result]
+            return [self._convert_neo4j_types(record) for record in records]
+
+# Global Neo4j connection instance
+neo4j_db = Neo4jConnection()

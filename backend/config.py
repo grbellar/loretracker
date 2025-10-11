@@ -6,9 +6,16 @@ load_dotenv()
 class Config:
     """Base configuration"""
     SECRET_KEY = os.environ.get('SECRET_KEY') or 'dev-secret-key-change-in-production'
+
+    # PostgreSQL configuration
     SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or \
         'postgresql://localhost/loretracker'
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+    # Neo4j configuration
+    NEO4J_URI = os.environ.get('NEO4J_URI') or 'bolt://localhost:7687'
+    NEO4J_USERNAME = os.environ.get('NEO4J_USERNAME') or 'neo4j'
+    NEO4J_PASSWORD = os.environ.get('NEO4J_PASSWORD') or 'password'
 
     # Session configuration
     SESSION_COOKIE_SECURE = False  # Set to True in production with HTTPS

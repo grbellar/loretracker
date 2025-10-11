@@ -4,6 +4,7 @@ from flask_cors import CORS
 from flask_login import LoginManager
 from config import config_by_name
 from models import db, User
+from neo4j_db import neo4j_db
 from routes import blueprints
 
 def create_app(config_name=None):
@@ -16,6 +17,7 @@ def create_app(config_name=None):
 
     # Initialize extensions
     db.init_app(app)
+    neo4j_db.init_app(app)
 
     # Configure CORS with explicit settings
     CORS(app, resources={
