@@ -1,34 +1,56 @@
+import os
 from flask import Flask, jsonify
 from flask_cors import CORS
+from flask_login import LoginManager
+from config import config_by_name
+from models import db, User
+from routes import blueprints
 
-app = Flask(__name__)
+def create_app(config_name=None):
+    """Application factory pattern"""
+    if config_name is None:
+        config_name = os.environ.get('FLASK_ENV', 'development')
 
-# Configure CORS with explicit settings
-CORS(app, resources={
-    r"/api/*": {
-        "origins": ["http://localhost:5173", "http://127.0.0.1:5173"],
-        "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-        "allow_headers": ["Content-Type"]
-    }
-})
+    app = Flask(__name__)
+    app.config.from_object(config_by_name[config_name])
 
-@app.route('/api/health', methods=['GET'])
-def health_check():
-    return jsonify({
-        'status': 'success',
-        'message': 'Flask backend is running!',
-        'version': '1.0.0'
-    })
+    # Initialize extensions
+    db.init_app(app)
 
-@app.route('/api/test', methods=['GET'])
-def test():
-    return jsonify({
-        'status': 'success',
-        'data': {
-            'message': 'Connection successful!',
-            'timestamp': '2025-10-11'
+    # Configure CORS with explicit settings
+    CORS(app, resources={
+        r"/api/*": {
+            "origins": ["http://localhost:5173", "http://127.0.0.1:5173"],
+            "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+            "allow_headers": ["Content-Type"],
+            "supports_credentials": True
         }
     })
+
+    # Initialize Flask-Login
+    login_manager = LoginManager()
+    login_manager.init_app(app)
+    login_manager.login_view = 'auth.login'
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        return User.query.get(user_id)
+
+    @login_manager.unauthorized_handler
+    def unauthorized():
+        return jsonify({'error': 'Unauthorized access'}), 401
+
+    # Register blueprints
+    for blueprint, url_prefix in blueprints:
+        app.register_blueprint(blueprint, url_prefix=url_prefix)
+
+    # Create database tables
+    with app.app_context():
+        db.create_all()
+
+    return app
+
+app = create_app()
 
 if __name__ == '__main__':
     app.run(debug=True, port=5001)
