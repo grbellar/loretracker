@@ -72,12 +72,20 @@ backend/
 │   └── user.py         # User model with UUID and bcrypt
 ├── repositories/       # Neo4j data access layer (Repository Pattern)
 │   ├── __init__.py
-│   └── character_repository.py  # Character CRUD operations
+│   ├── character_repository.py     # Character CRUD operations
+│   ├── moment_repository.py        # Moment CRUD operations
+│   ├── location_repository.py      # Location CRUD operations
+│   ├── item_repository.py          # Item CRUD operations
+│   └── organization_repository.py  # Organization CRUD operations
 └── routes/             # API routes
     ├── __init__.py
-    ├── auth.py         # Authentication endpoints
-    ├── health.py       # Health check endpoints
-    └── characters.py   # Character endpoints (multi-tenant)
+    ├── auth.py            # Authentication endpoints
+    ├── health.py          # Health check endpoints
+    ├── characters.py      # Character endpoints (multi-tenant)
+    ├── moments.py         # Moment endpoints (multi-tenant)
+    ├── locations.py       # Location endpoints (multi-tenant)
+    ├── items.py           # Item endpoints (multi-tenant)
+    └── organizations.py   # Organization endpoints (multi-tenant)
 ```
 
 ## API Endpoints
@@ -106,6 +114,27 @@ backend/
 - `GET /api/moments/get/<id>` - Get a specific moment (user-owned only)
 - `PUT /api/moments/update/<id>` - Update a moment (user-owned only)
 - `DELETE /api/moments/delete/<id>` - Delete a moment (user-owned only)
+
+### Locations (`/api/locations`) - All endpoints require authentication
+- `GET /api/locations/all` - Get all locations for current user
+- `POST /api/locations/create` - Create a new location for current user
+- `GET /api/locations/get/<id>` - Get a specific location (user-owned only)
+- `PUT /api/locations/update/<id>` - Update a location (user-owned only)
+- `DELETE /api/locations/delete/<id>` - Delete a location (user-owned only)
+
+### Items (`/api/items`) - All endpoints require authentication
+- `GET /api/items/all` - Get all items for current user
+- `POST /api/items/create` - Create a new item for current user
+- `GET /api/items/get/<id>` - Get a specific item (user-owned only)
+- `PUT /api/items/update/<id>` - Update an item (user-owned only)
+- `DELETE /api/items/delete/<id>` - Delete an item (user-owned only)
+
+### Organizations (`/api/organizations`) - All endpoints require authentication
+- `GET /api/organizations/all` - Get all organizations for current user
+- `POST /api/organizations/create` - Create a new organization for current user
+- `GET /api/organizations/get/<id>` - Get a specific organization (user-owned only)
+- `PUT /api/organizations/update/<id>` - Update an organization (user-owned only)
+- `DELETE /api/organizations/delete/<id>` - Delete an organization (user-owned only)
 
 ## Authentication API Usage
 
@@ -362,6 +391,214 @@ curl -X PUT http://localhost:5001/api/moments/update/550e8400-e29b-41d4-a716-446
 ### Delete a moment
 ```bash
 curl -X DELETE http://localhost:5001/api/moments/delete/550e8400-e29b-41d4-a716-446655440000 \
+  -b cookies.txt
+```
+
+## Locations API Usage (Neo4j)
+
+All location endpoints require authentication. Include the session cookie from login.
+
+### Create a location
+```bash
+curl -X POST http://localhost:5001/api/locations/create \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -d '{
+    "name": "Rivendell",
+    "description": "The Last Homely House East of the Sea",
+    "attributes": {
+      "population": 5000,
+      "climate": "temperate",
+      "terrain": "valley"
+    }
+  }'
+```
+
+Response (201):
+```json
+{
+  "message": "Location created successfully",
+  "location": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "name": "Rivendell",
+    "description": "The Last Homely House East of the Sea",
+    "attributes": {
+      "population": 5000,
+      "climate": "temperate",
+      "terrain": "valley"
+    },
+    "created_at": "2025-10-11T12:00:00Z",
+    "updated_at": "2025-10-11T12:00:00Z"
+  }
+}
+```
+
+### Get all your locations
+```bash
+curl -X GET http://localhost:5001/api/locations/all \
+  -b cookies.txt
+```
+
+### Get a specific location
+```bash
+curl -X GET http://localhost:5001/api/locations/get/550e8400-e29b-41d4-a716-446655440000 \
+  -b cookies.txt
+```
+
+### Update a location
+```bash
+curl -X PUT http://localhost:5001/api/locations/update/550e8400-e29b-41d4-a716-446655440000 \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -d '{
+    "description": "Updated description",
+    "attributes": {
+      "population": 5500
+    }
+  }'
+```
+
+### Delete a location
+```bash
+curl -X DELETE http://localhost:5001/api/locations/delete/550e8400-e29b-41d4-a716-446655440000 \
+  -b cookies.txt
+```
+
+## Items API Usage (Neo4j)
+
+All item endpoints require authentication. Include the session cookie from login.
+
+### Create an item
+```bash
+curl -X POST http://localhost:5001/api/items/create \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -d '{
+    "name": "The One Ring",
+    "description": "A ring of power forged by Sauron",
+    "attributes": {
+      "power": "invisibility",
+      "rarity": "legendary",
+      "cursed": true
+    }
+  }'
+```
+
+Response (201):
+```json
+{
+  "message": "Item created successfully",
+  "item": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "name": "The One Ring",
+    "description": "A ring of power forged by Sauron",
+    "attributes": {
+      "power": "invisibility",
+      "rarity": "legendary",
+      "cursed": true
+    },
+    "created_at": "2025-10-11T12:00:00Z",
+    "updated_at": "2025-10-11T12:00:00Z"
+  }
+}
+```
+
+### Get all your items
+```bash
+curl -X GET http://localhost:5001/api/items/all \
+  -b cookies.txt
+```
+
+### Get a specific item
+```bash
+curl -X GET http://localhost:5001/api/items/get/550e8400-e29b-41d4-a716-446655440000 \
+  -b cookies.txt
+```
+
+### Update an item
+```bash
+curl -X PUT http://localhost:5001/api/items/update/550e8400-e29b-41d4-a716-446655440000 \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -d '{
+    "description": "Updated description",
+    "attributes": {
+      "power": "domination"
+    }
+  }'
+```
+
+### Delete an item
+```bash
+curl -X DELETE http://localhost:5001/api/items/delete/550e8400-e29b-41d4-a716-446655440000 \
+  -b cookies.txt
+```
+
+## Organizations API Usage (Neo4j)
+
+All organization endpoints require authentication. Include the session cookie from login.
+
+### Create an organization
+```bash
+curl -X POST http://localhost:5001/api/organizations/create \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -d '{
+    "name": "The Fellowship of the Ring",
+    "description": "A group formed to destroy the One Ring",
+    "attributes": {
+      "alignment": "good",
+      "founded": "Third Age 3018"
+    }
+  }'
+```
+
+Response (201):
+```json
+{
+  "message": "Organization created successfully",
+  "organization": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "name": "The Fellowship of the Ring",
+    "description": "A group formed to destroy the One Ring",
+    "attributes": {
+      "alignment": "good",
+      "founded": "Third Age 3018"
+    },
+    "created_at": "2025-10-11T12:00:00Z",
+    "updated_at": "2025-10-11T12:00:00Z"
+  }
+}
+```
+
+### Get all your organizations
+```bash
+curl -X GET http://localhost:5001/api/organizations/all \
+  -b cookies.txt
+```
+
+### Get a specific organization
+```bash
+curl -X GET http://localhost:5001/api/organizations/get/550e8400-e29b-41d4-a716-446655440000 \
+  -b cookies.txt
+```
+
+### Update an organization
+```bash
+curl -X PUT http://localhost:5001/api/organizations/update/550e8400-e29b-41d4-a716-446655440000 \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -d '{
+    "description": "Updated description",
+    "attributes": {
+      "status": "disbanded"
+    }
+  }'
+```
+
+### Delete an organization
+```bash
+curl -X DELETE http://localhost:5001/api/organizations/delete/550e8400-e29b-41d4-a716-446655440000 \
   -b cookies.txt
 ```
 

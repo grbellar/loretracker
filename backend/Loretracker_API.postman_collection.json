@@ -20,6 +20,21 @@
 			"key": "moment_id",
 			"value": "550e8400-e29b-41d4-a716-446655440000",
 			"type": "string"
+		},
+		{
+			"key": "location_id",
+			"value": "550e8400-e29b-41d4-a716-446655440000",
+			"type": "string"
+		},
+		{
+			"key": "item_id",
+			"value": "550e8400-e29b-41d4-a716-446655440000",
+			"type": "string"
+		},
+		{
+			"key": "organization_id",
+			"value": "550e8400-e29b-41d4-a716-446655440000",
+			"type": "string"
 		}
 	],
 	"item": [
@@ -497,6 +512,435 @@
 				}
 			],
 			"description": "Moment endpoints for managing chapters/scenes/milestones in Neo4j (all require authentication)"
+		},
+		{
+			"name": "Locations",
+			"item": [
+				{
+					"name": "Create Location",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    if (response.location && response.location.id) {",
+									"        pm.collectionVariables.set('location_id', response.location.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Rivendell\",\n    \"description\": \"The Last Homely House East of the Sea\",\n    \"attributes\": {\n        \"population\": 5000,\n        \"climate\": \"temperate\",\n        \"terrain\": \"valley\"\n    }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/locations/create",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"locations",
+								"create"
+							]
+						},
+						"description": "Create a new location (requires authentication)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Locations",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/locations/all",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"locations",
+								"all"
+							]
+						},
+						"description": "Get all locations for current user (requires authentication)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Location by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/locations/get/{{location_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"locations",
+								"get",
+								"{{location_id}}"
+							]
+						},
+						"description": "Get a specific location by ID (requires authentication, user-owned only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Location",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"description\": \"Updated description\",\n    \"attributes\": {\n        \"population\": 5500\n    }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/locations/update/{{location_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"locations",
+								"update",
+								"{{location_id}}"
+							]
+						},
+						"description": "Update a location by ID (requires authentication, user-owned only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Location",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/locations/delete/{{location_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"locations",
+								"delete",
+								"{{location_id}}"
+							]
+						},
+						"description": "Delete a location by ID (requires authentication, user-owned only)"
+					},
+					"response": []
+				}
+			],
+			"description": "Location endpoints for managing locations in Neo4j (all require authentication)"
+		},
+		{
+			"name": "Items",
+			"item": [
+				{
+					"name": "Create Item",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    if (response.item && response.item.id) {",
+									"        pm.collectionVariables.set('item_id', response.item.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"The One Ring\",\n    \"description\": \"A ring of power forged by Sauron\",\n    \"attributes\": {\n        \"power\": \"invisibility\",\n        \"rarity\": \"legendary\",\n        \"cursed\": true\n    }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/items/create",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"items",
+								"create"
+							]
+						},
+						"description": "Create a new item (requires authentication)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Items",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/items/all",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"items",
+								"all"
+							]
+						},
+						"description": "Get all items for current user (requires authentication)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Item by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/items/get/{{item_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"items",
+								"get",
+								"{{item_id}}"
+							]
+						},
+						"description": "Get a specific item by ID (requires authentication, user-owned only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Item",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"description\": \"Updated description\",\n    \"attributes\": {\n        \"power\": \"domination\"\n    }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/items/update/{{item_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"items",
+								"update",
+								"{{item_id}}"
+							]
+						},
+						"description": "Update an item by ID (requires authentication, user-owned only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Item",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/items/delete/{{item_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"items",
+								"delete",
+								"{{item_id}}"
+							]
+						},
+						"description": "Delete an item by ID (requires authentication, user-owned only)"
+					},
+					"response": []
+				}
+			],
+			"description": "Item endpoints for managing items in Neo4j (all require authentication)"
+		},
+		{
+			"name": "Organizations",
+			"item": [
+				{
+					"name": "Create Organization",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    if (response.organization && response.organization.id) {",
+									"        pm.collectionVariables.set('organization_id', response.organization.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"The Fellowship of the Ring\",\n    \"description\": \"A group formed to destroy the One Ring\",\n    \"attributes\": {\n        \"alignment\": \"good\",\n        \"founded\": \"Third Age 3018\"\n    }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/organizations/create",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"organizations",
+								"create"
+							]
+						},
+						"description": "Create a new organization (requires authentication)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Organizations",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/organizations/all",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"organizations",
+								"all"
+							]
+						},
+						"description": "Get all organizations for current user (requires authentication)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Organization by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/organizations/get/{{organization_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"organizations",
+								"get",
+								"{{organization_id}}"
+							]
+						},
+						"description": "Get a specific organization by ID (requires authentication, user-owned only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Organization",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"description\": \"Updated description\",\n    \"attributes\": {\n        \"status\": \"disbanded\"\n    }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/organizations/update/{{organization_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"organizations",
+								"update",
+								"{{organization_id}}"
+							]
+						},
+						"description": "Update an organization by ID (requires authentication, user-owned only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Organization",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/organizations/delete/{{organization_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"organizations",
+								"delete",
+								"{{organization_id}}"
+							]
+						},
+						"description": "Delete an organization by ID (requires authentication, user-owned only)"
+					},
+					"response": []
+				}
+			],
+			"description": "Organization endpoints for managing organizations in Neo4j (all require authentication)"
 		}
 	]
 }
