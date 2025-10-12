@@ -257,8 +257,8 @@ export default function EntityDetail() {
     <div className="flex-1 bg-background min-h-screen pt-[57px] lg:pt-0">
       {/* Header */}
       <div className="bg-background sticky top-[57px] lg:top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6">
-          <div className="mb-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-4 sm:py-6">
+          <div className="mb-4 sm:mb-6">
             <Breadcrumb
               items={[
                 { label: `Back to ${config.pluralLabel}`, href: config.listPath }
@@ -266,10 +266,10 @@ export default function EntityDetail() {
             />
           </div>
 
-          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-            <div className="flex-1">
-              {/* Tabs - moved above title */}
-              <div className="flex items-center gap-2 mb-4">
+          <div>
+            {/* Tabs and Delete button row */}
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-2">
                 <button
                   onClick={() => setActiveTab('character')}
                   className="px-3 py-1 rounded-md text-sm font-medium bg-card-on-card text-accent hover:bg-foreground transition-colors"
@@ -284,47 +284,57 @@ export default function EntityDetail() {
                     Jedi
                   </button>
                 )}
+                <button
+                  onClick={() => console.log('Add new tab')}
+                  className="w-6 h-6 flex items-center justify-center rounded-md text-sm font-medium bg-card-on-card text-accent hover:bg-foreground transition-colors"
+                  title="Add label"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
               </div>
 
-              {isEditing ? (
-                <input
-                  type="text"
-                  value={editedName}
-                  onChange={(e) => setEditedName(e.target.value)}
-                  className="text-3xl sm:text-4xl font-bold text-white-text mb-4 w-full bg-card border border-card-on-card rounded-lg px-4 py-2 focus:outline-none focus:border-accent transition-colors"
-                  autoFocus
-                />
-              ) : (
-                <h1 className="text-3xl sm:text-4xl font-bold text-white-text mb-4">{entity.name}</h1>
-              )}
+              {/* Delete button */}
+              <button
+                onClick={handleDelete}
+                className="flex items-center gap-2 p-2 text-red-400 hover:bg-card rounded-lg transition-colors"
+                title="Delete entity"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
 
-              <div className="flex flex-wrap items-center gap-4 text-sm text-light-text">
-                <span className="px-3 py-1 rounded-md bg-card-on-card">
-                  Last Updated: {formatDate(entity.updated_at || entity.created_at)}
-                </span>
+            {isEditing ? (
+              <input
+                type="text"
+                value={editedName}
+                onChange={(e) => setEditedName(e.target.value)}
+                className="text-3xl sm:text-4xl font-bold text-white-text mb-4 w-full bg-card border border-card-on-card rounded-lg px-4 py-2 focus:outline-none focus:border-accent transition-colors"
+                autoFocus
+              />
+            ) : (
+              <h1 className="text-3xl sm:text-4xl font-bold text-white-text mb-4">{entity.name}</h1>
+            )}
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-light-text mb-4">
+              <span className="px-3 py-1 rounded-md bg-card-on-card">
+                Last Updated: {formatDate(entity.updated_at || entity.created_at)}
+              </span>
+              <div className="flex items-center gap-4">
                 <span>{moments.length} Moments</span>
                 <span>24 Chapters</span>
                 <span>5 Books</span>
               </div>
             </div>
-
-            {/* Delete button */}
-            <button
-              onClick={handleDelete}
-              className="flex items-center gap-2 px-4 py-2 bg-card border border-card-on-card rounded-lg text-red-400 hover:border-red-500 transition-colors self-start"
-              title="Delete entity"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
           </div>
         </div>
       </div>
 
       {/* Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left Column - Description */}
+          {/* Left Column - Description and Moments (Desktop only) */}
           <div className="lg:col-span-2 space-y-8">
+            {/* Description */}
             <div>
               {isEditing ? (
                 <div>
@@ -369,38 +379,47 @@ export default function EntityDetail() {
               )}
             </div>
 
-            {/* Moments Section */}
-            <div>
+            {/* Moments Section - Desktop only */}
+            <div className="hidden lg:block">
               <MomentsList moments={moments} />
             </div>
           </div>
 
-          {/* Right Column - Sidebar */}
-          <div className="space-y-6">
-            {/* Custom Fields */}
-            <div className="bg-card rounded-lg p-6 border border-card-on-card">
-              <CustomFieldsPanel
-                fields={[
-                  { label: 'Home Planet', value: 'Tatooine' },
-                  { label: 'Species', value: 'Human' },
-                  { label: 'Force Sensitive', value: 'Yes' },
-                ]}
-                onAddNew={() => console.log('Add custom field')}
-              />
-            </div>
+          {/* Right Column - Custom Fields and Relationships */}
+          {/* On mobile/tablet: wraps below description and shows side-by-side */}
+          {/* On desktop: stays in right column and stacks vertically */}
+          <div className="lg:col-span-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-6">
+              {/* Custom Fields */}
+              <div className="bg-card rounded-lg p-6 border border-card-on-card">
+                <CustomFieldsPanel
+                  fields={[
+                    { label: 'Home Planet', value: 'Tatooine' },
+                    { label: 'Species', value: 'Human' },
+                    { label: 'Force Sensitive', value: 'Yes' },
+                  ]}
+                  onAddNew={() => console.log('Add custom field')}
+                />
+              </div>
 
-            {/* Relationships */}
-            <div className="bg-card rounded-lg p-6 border border-card-on-card">
-              <RelationshipsPanel
-                relationships={[
-                  { type: 'Trained_By', target: 'Yoda' },
-                  { type: 'Related_To', target: 'Leia' },
-                  { type: 'Starship', target: 'X-Wing' },
-                ]}
-                onAddNew={() => console.log('Add relationship')}
-              />
+              {/* Relationships */}
+              <div className="bg-card rounded-lg p-6 border border-card-on-card">
+                <RelationshipsPanel
+                  relationships={[
+                    { type: 'Trained_By', target: 'Yoda' },
+                    { type: 'Related_To', target: 'Leia' },
+                    { type: 'Starship', target: 'X-Wing' },
+                  ]}
+                  onAddNew={() => console.log('Add relationship')}
+                />
+              </div>
             </div>
           </div>
+        </div>
+
+        {/* Moments Section - Mobile/Tablet only (below custom fields) */}
+        <div className="lg:hidden mt-8">
+          <MomentsList moments={moments} />
         </div>
       </div>
 
