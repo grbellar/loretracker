@@ -288,7 +288,7 @@ Response (200):
       "id": "550e8400-e29b-41d4-a716-446655440000",
       "title": "The Fellowship Forms",
       "summary": "The Council of Elrond decides the fate of the Ring",
-      "content": "In a great council...",
+      "preview": "In a great council, representatives from all free peoples gather to discuss the fate of the One Ring. Elrond presides over the gathering, with representatives from Men, Elves, Dwarves, and Hobbits present. After much debate, it is decided that the Ring must be destroyed in the fires of Mount Doom...",
       "word_count": 42,
       "timestamp": "Third Age 3018",
       "created_at": "2025-10-11T12:00:00Z",
@@ -299,11 +299,54 @@ Response (200):
 }
 ```
 
-### Get a specific moment
+Note: The `/all` endpoint returns `preview` (first 300 characters of content) instead of the full `content` field to reduce payload size.
+
+### Get a specific moment (preview only)
 ```bash
 curl -X GET http://localhost:5001/api/moments/get/550e8400-e29b-41d4-a716-446655440000 \
   -b cookies.txt
 ```
+
+Response (200):
+```json
+{
+  "moment": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "title": "The Fellowship Forms",
+    "summary": "The Council of Elrond decides the fate of the Ring",
+    "preview": "In a great council, representatives from all free peoples gather...",
+    "word_count": 42,
+    "timestamp": "Third Age 3018",
+    "created_at": "2025-10-11T12:00:00Z",
+    "updated_at": "2025-10-11T12:00:00Z"
+  }
+}
+```
+
+### Get a specific moment with full content
+```bash
+curl -X GET "http://localhost:5001/api/moments/get/550e8400-e29b-41d4-a716-446655440000?full=true" \
+  -b cookies.txt
+```
+
+Response (200):
+```json
+{
+  "moment": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "title": "The Fellowship Forms",
+    "summary": "The Council of Elrond decides the fate of the Ring",
+    "content": "In a great council, representatives from all free peoples gather to discuss the fate of the One Ring. [Full chapter text here...]",
+    "preview": "In a great council, representatives from all free peoples gather...",
+    "word_count": 42,
+    "timestamp": "Third Age 3018",
+    "created_at": "2025-10-11T12:00:00Z",
+    "updated_at": "2025-10-11T12:00:00Z"
+  }
+}
+```
+
+Note: Add `?full=true` query parameter to retrieve the full `content` field. Without this parameter, only the `preview` is returned.
 
 ### Update a moment
 ```bash

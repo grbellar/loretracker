@@ -88,9 +88,15 @@ def get_moment(moment_id):
 
     Args:
         moment_id: UUID of the moment
+
+    Query Parameters:
+        full: If 'true', returns full content. Otherwise returns preview only.
     """
     try:
-        moment = moment_repo.find_by_id(moment_id, current_user.id)
+        # Check if full content is requested
+        include_full = request.args.get('full', 'false').lower() == 'true'
+
+        moment = moment_repo.find_by_id(moment_id, current_user.id, include_full_content=include_full)
 
         if not moment:
             return jsonify({'error': 'Moment not found'}), 404

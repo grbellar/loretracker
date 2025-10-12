@@ -23,42 +23,52 @@ class MomentRepository:
 
     def find_all_by_user(self, user_id: str) -> List[Dict[str, Any]]:
         """
-        Get all moments for a specific user
+        Get all moments for a specific user (returns preview, not full content)
 
         Args:
             user_id: UUID of the user
 
         Returns:
-            List of moment dictionaries
+            List of moment dictionaries with preview field instead of full content
         """
         query = """
         MATCH (m:Moment {user_id: $user_id})
         RETURN m.id as id, m.title as title, m.summary as summary,
-               m.content as content, m.word_count as word_count,
+               m.preview as preview, m.word_count as word_count,
                m.timestamp as timestamp, m.created_at as created_at,
                m.updated_at as updated_at
         ORDER BY m.created_at DESC
         """
         return self.db.execute_query(query, {'user_id': user_id})
 
-    def find_by_id(self, moment_id: str, user_id: str) -> Optional[Dict[str, Any]]:
+    def find_by_id(self, moment_id: str, user_id: str, include_full_content: bool = False) -> Optional[Dict[str, Any]]:
         """
         Get a specific moment by ID (with user isolation)
 
         Args:
             moment_id: UUID of the moment
             user_id: UUID of the user (for security check)
+            include_full_content: If True, returns full content; if False, returns preview only
 
         Returns:
             Moment dictionary or None if not found
         """
-        query = """
-        MATCH (m:Moment {id: $moment_id, user_id: $user_id})
-        RETURN m.id as id, m.title as title, m.summary as summary,
-               m.content as content, m.word_count as word_count,
-               m.timestamp as timestamp, m.created_at as created_at,
-               m.updated_at as updated_at
-        """
+        if include_full_content:
+            query = """
+            MATCH (m:Moment {id: $moment_id, user_id: $user_id})
+            RETURN m.id as id, m.title as title, m.summary as summary,
+                   m.content as content, m.preview as preview, m.word_count as word_count,
+                   m.timestamp as timestamp, m.created_at as created_at,
+                   m.updated_at as updated_at
+            """
+        else:
+            query = """
+            MATCH (m:Moment {id: $moment_id, user_id: $user_id})
+            RETURN m.id as id, m.title as title, m.summary as summary,
+                   m.preview as preview, m.word_count as word_count,
+                   m.timestamp as timestamp, m.created_at as created_at,
+                   m.updated_at as updated_at
+            """
         results = self.db.execute_query(query, {
             'moment_id': moment_id,
             'user_id': user_id
@@ -84,8 +94,9 @@ class MomentRepository:
         created_at = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
         updated_at = created_at
 
-        # Calculate word count if content is provided
+        # Calculate word count and preview if content is provided
         word_count = len(content.split()) if content else None
+        preview = content[:300] if content else None
 
         query = """
         CREATE (m:Moment {
@@ -94,13 +105,14 @@ class MomentRepository:
             title: $title,
             summary: $summary,
             content: $content,
+            preview: $preview,
             word_count: $word_count,
             timestamp: $timestamp,
             created_at: $created_at,
             updated_at: $updated_at
         })
         RETURN m.id as id, m.title as title, m.summary as summary,
-               m.content as content, m.word_count as word_count,
+               m.content as content, m.preview as preview, m.word_count as word_count,
                m.timestamp as timestamp, m.created_at as created_at,
                m.updated_at as updated_at
         """
@@ -111,6 +123,7 @@ class MomentRepository:
             'title': title,
             'summary': summary,
             'content': content,
+            'preview': preview,
             'word_count': word_count,
             'timestamp': timestamp,
             'created_at': created_at,
@@ -154,10 +167,13 @@ class MomentRepository:
         if content is not None:
             set_clauses.append('m.content = $content')
             params['content'] = content
-            # Recalculate word count when content is updated
+            # Recalculate word count and preview when content is updated
             word_count = len(content.split()) if content else None
+            preview = content[:300] if content else None
             set_clauses.append('m.word_count = $word_count')
+            set_clauses.append('m.preview = $preview')
             params['word_count'] = word_count
+            params['preview'] = preview
         if timestamp is not None:
             set_clauses.append('m.timestamp = $timestamp')
             params['timestamp'] = timestamp
@@ -166,7 +182,7 @@ class MomentRepository:
         MATCH (m:Moment {{id: $moment_id, user_id: $user_id}})
         SET {', '.join(set_clauses)}
         RETURN m.id as id, m.title as title, m.summary as summary,
-               m.content as content, m.word_count as word_count,
+               m.content as content, m.preview as preview, m.word_count as word_count,
                m.timestamp as timestamp, m.created_at as created_at,
                m.updated_at as updated_at
         """
