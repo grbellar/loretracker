@@ -36,7 +36,7 @@ def create_app(config_name=None):
 
     @login_manager.user_loader
     def load_user(user_id):
-        return User.query.get(user_id)
+        return db.session.get(User, user_id)
 
     @login_manager.unauthorized_handler
     def unauthorized():
