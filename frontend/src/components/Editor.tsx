@@ -5,8 +5,6 @@ import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import CharacterCount from '@tiptap/extension-character-count';
 import { useEffect } from 'react';
-import { SlashCommands } from './SlashMenu';
-import { createMentionExtension } from './MentionExtension';
 
 interface EditorProps {
   content?: string;
@@ -30,11 +28,9 @@ export default function Editor({
         },
       }),
       Placeholder.configure({
-        placeholder: "Write something great... '/' for commands, '@' to tag entities...",
+        placeholder: "Click to start writing...",
       }),
       CharacterCount,
-      SlashCommands,
-      createMentionExtension(),
     ],
     content,
     editorProps: {
@@ -64,18 +60,25 @@ export default function Editor({
     }
   }, [editor, onCharacterCountUpdate, onWordCountUpdate]);
 
+  // Update editor content when prop changes
+  useEffect(() => {
+    if (editor && content !== editor.getHTML()) {
+      editor.commands.setContent(content);
+    }
+  }, [content, editor]);
+
   return (
     <div className="w-full">
       <EditorContent
         editor={editor}
         className="
-          min-h-[500px]
+          min-h-[150px]
           text-light-text
           leading-relaxed
           text-base
           md:text-lg
           [&_.ProseMirror]:outline-none
-          [&_.ProseMirror]:min-h-[500px]
+          [&_.ProseMirror]:min-h-[150px]
           [&_.ProseMirror]:py-4
           [&_.ProseMirror_p]:mb-6
           [&_.ProseMirror_p]:leading-relaxed

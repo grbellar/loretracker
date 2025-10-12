@@ -34,7 +34,7 @@ class CharacterRepository:
         query = """
         MATCH (c:Character {user_id: $user_id})
         RETURN c.id as id, c.name as name, c.description as description,
-               c.created_at as created_at
+               c.created_at as created_at, c.updated_at as updated_at
         ORDER BY c.created_at DESC
         """
         return self.db.execute_query(query, {'user_id': user_id})
@@ -53,7 +53,7 @@ class CharacterRepository:
         query = """
         MATCH (c:Character {id: $character_id, user_id: $user_id})
         RETURN c.id as id, c.name as name, c.description as description,
-               c.created_at as created_at
+               c.created_at as created_at, c.updated_at as updated_at
         """
         results = self.db.execute_query(query, {
             'character_id': character_id,
@@ -82,10 +82,11 @@ class CharacterRepository:
             user_id: $user_id,
             name: $name,
             description: $description,
-            created_at: $created_at
+            created_at: $created_at,
+            updated_at: $updated_at
         })
         RETURN c.id as id, c.name as name, c.description as description,
-               c.created_at as created_at
+               c.created_at as created_at, c.updated_at as updated_at
         """
 
         results = self.db.execute_query(query, {
@@ -93,7 +94,8 @@ class CharacterRepository:
             'user_id': user_id,
             'name': name,
             'description': description,
-            'created_at': created_at
+            'created_at': created_at,
+            'updated_at': created_at
         })
         return results[0] if results else None
 
@@ -126,11 +128,16 @@ class CharacterRepository:
         if not set_clauses:
             return self.find_by_id(character_id, user_id)
 
+        # Always update the updated_at timestamp
+        updated_at = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
+        set_clauses.append('c.updated_at = $updated_at')
+        params['updated_at'] = updated_at
+
         query = f"""
         MATCH (c:Character {{id: $character_id, user_id: $user_id}})
         SET {', '.join(set_clauses)}
         RETURN c.id as id, c.name as name, c.description as description,
-               c.created_at as created_at
+               c.created_at as created_at, c.updated_at as updated_at
         """
 
         results = self.db.execute_query(query, params)

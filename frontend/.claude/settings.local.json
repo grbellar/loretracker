@@ -5,7 +5,8 @@
       "Bash(curl:*)",
       "Bash(source:*)",
       "Bash(python:*)",
-      "Read(//Users/grantbellar/gDev/loretracker/backend/**)"
+      "Read(//Users/grantbellar/gDev/loretracker/backend/**)",
+      "Bash(npm install:*)"
     ],
     "deny": [],
     "ask": []

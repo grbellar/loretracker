@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Read(//Users/grantbellar/gDev/loretracker/frontend/**)",
+      "Read(//Users/grantbellar/gDev/loretracker/frontend/src/**)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

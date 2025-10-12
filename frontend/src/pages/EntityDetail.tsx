@@ -6,6 +6,7 @@ import CustomFieldsPanel from '../components/CustomFieldsPanel';
 import RelationshipsPanel from '../components/RelationshipsPanel';
 import MomentsList from '../components/MomentsList';
 import Toast from '../components/Toast';
+import Editor from '../components/Editor';
 
 interface EntityData {
   id: string;
@@ -95,7 +96,6 @@ export default function EntityDetail() {
   const [labels, setLabels] = useState<Label[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isEditing, setIsEditing] = useState(false);
   const [editedName, setEditedName] = useState('');
   const [editedDescription, setEditedDescription] = useState('');
   const [activeTab, setActiveTab] = useState<string>('');
@@ -106,6 +106,8 @@ export default function EntityDetail() {
   const [editingLabelId, setEditingLabelId] = useState<string | null>(null);
   const [editedLabelText, setEditedLabelText] = useState('');
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const [currentTime, setCurrentTime] = useState(Date.now());
 
   useEffect(() => {
     if (config && id) {
@@ -114,6 +116,15 @@ export default function EntityDetail() {
       fetchLabels();
     }
   }, [entityType, id]);
+
+  // Update current time every 10 seconds to keep relative time display fresh
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(Date.now());
+    }, 10000); // Update every 10 seconds
+
+    return () => clearInterval(interval);
+  }, []);
 
   // Set active tab to first label when labels are loaded
   useEffect(() => {
@@ -334,20 +345,30 @@ export default function EntityDetail() {
     }
   };
 
-  // Cleanup timer on unmount
+  // Cleanup timers on unmount
   useEffect(() => {
     return () => {
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current);
       }
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+      }
     };
   }, []);
 
-  const handleSave = async () => {
+  const handleSave = async (silent = false) => {
     if (!config || !id) return;
+
+    // Don't save if nothing has changed
+    if (entity && editedName === entity.name && editedDescription === entity.description) {
+      return;
+    }
 
     try {
       setIsSaving(true);
+      const startTime = Date.now();
+
       const response = await fetch(`${config.apiEndpoint}/update/${id}`, {
         method: 'PUT',
         headers: {
@@ -369,14 +390,61 @@ export default function EntityDetail() {
       const entityKey = config.type;
       const entityData = data[entityKey] || data;
       setEntity(entityData);
-      setIsEditing(false);
       setError(null);
+
+      // Force time display to update immediately
+      setCurrentTime(Date.now());
+
+      if (!silent) {
+        setToast({
+          message: 'Saved successfully',
+          type: 'success'
+        });
+      }
+
+      // Ensure the saving indicator displays for at least 2 seconds
+      const elapsed = Date.now() - startTime;
+      const remainingTime = Math.max(0, 2000 - elapsed);
+
+      await new Promise(resolve => setTimeout(resolve, remainingTime));
     } catch (err) {
       setError(err instanceof Error ? err.message : `Failed to update ${config.singularLabel.toLowerCase()}`);
       console.error(`Error updating ${config.singularLabel.toLowerCase()}:`, err);
+      setToast({
+        message: 'Failed to save changes',
+        type: 'error'
+      });
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleNameChange = (value: string) => {
+    setEditedName(value);
+
+    // Clear existing timer
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+
+    // Set new timer - save after 3 seconds of no typing
+    autoSaveTimerRef.current = setTimeout(() => {
+      handleSave(true);
+    }, 3000);
+  };
+
+  const handleDescriptionChange = (value: string) => {
+    setEditedDescription(value);
+
+    // Clear existing timer
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+
+    // Set new timer - save after 3 seconds of no typing
+    autoSaveTimerRef.current = setTimeout(() => {
+      handleSave(true);
+    }, 3000);
   };
 
   const handleDelete = async () => {
@@ -417,6 +485,27 @@ export default function EntityDetail() {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
+    const now = new Date();
+
+    // Check if it's today
+    const isToday = date.toDateString() === now.toDateString();
+
+    if (isToday) {
+      // Calculate time difference in milliseconds
+      const diffMs = now.getTime() - date.getTime();
+      const diffMinutes = Math.floor(diffMs / 60000); // 60000ms = 1 minute
+      const diffHours = Math.floor(diffMinutes / 60);
+
+      if (diffMinutes < 2) {
+        return 'now';
+      } else if (diffMinutes < 60) {
+        return diffMinutes === 1 ? '1 minute ago' : `${diffMinutes} minutes ago`;
+      } else {
+        return diffHours === 1 ? '1 hour ago' : `${diffHours} hours ago`;
+      }
+    }
+
+    // Not today, show the date
     return date.toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
@@ -533,17 +622,20 @@ export default function EntityDetail() {
               </button>
             </div>
 
-            {isEditing ? (
+            <div className="flex items-center justify-between gap-4 mb-4">
               <input
                 type="text"
                 value={editedName}
-                onChange={(e) => setEditedName(e.target.value)}
-                className="text-3xl sm:text-4xl font-bold text-white-text mb-4 w-full bg-card border border-card-on-card rounded-lg px-4 py-2 focus:outline-none focus:border-accent transition-colors"
-                autoFocus
+                onChange={(e) => handleNameChange(e.target.value)}
+                className="text-3xl sm:text-4xl font-bold text-white-text w-full bg-transparent border-none focus:outline-none focus:bg-card/30 rounded-lg px-2 py-1 -ml-2 transition-colors"
+                placeholder="Untitled"
               />
-            ) : (
-              <h1 className="text-3xl sm:text-4xl font-bold text-white-text mb-4">{entity.name}</h1>
-            )}
+              {isSaving && (
+                <div className="text-sm text-accent flex-shrink-0 animate-pulse">
+                  Saving...
+                </div>
+              )}
+            </div>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-light-text mb-4">
               <span className="px-3 py-1 rounded-md bg-card-on-card">
@@ -566,47 +658,10 @@ export default function EntityDetail() {
           <div className="lg:col-span-2 space-y-8">
             {/* Description */}
             <div>
-              {isEditing ? (
-                <div>
-                  <textarea
-                    value={editedDescription}
-                    onChange={(e) => setEditedDescription(e.target.value)}
-                    className="w-full min-h-[200px] bg-card border border-card-on-card rounded-lg px-4 py-3 text-light-text focus:outline-none focus:border-accent transition-colors resize-y"
-                    placeholder="Enter description..."
-                  />
-                  <div className="flex items-center gap-3 mt-4">
-                    <button
-                      onClick={handleSave}
-                      disabled={isSaving}
-                      className="px-4 py-2 bg-accent text-white rounded-lg text-sm font-medium hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {isSaving ? 'Saving...' : 'Save Changes'}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setIsEditing(false);
-                        setEditedName(entity.name);
-                        setEditedDescription(entity.description || '');
-                      }}
-                      className="px-4 py-2 bg-card border border-card-on-card text-light-text rounded-lg text-sm font-medium hover:text-white-text transition-colors"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <p className="text-light-text leading-relaxed whitespace-pre-wrap">
-                    {entity.description || 'No description available'}
-                  </p>
-                  <button
-                    onClick={() => setIsEditing(true)}
-                    className="mt-4 px-4 py-2 bg-card border border-card-on-card text-light-text rounded-lg text-sm font-medium hover:text-white-text hover:border-accent transition-colors"
-                  >
-                    Edit Description
-                  </button>
-                </div>
-              )}
+              <Editor
+                content={editedDescription}
+                onUpdate={handleDescriptionChange}
+              />
             </div>
 
             {/* Moments Section - Desktop only */}

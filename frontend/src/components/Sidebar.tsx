@@ -1,4 +1,4 @@
-import { Home, Workflow, Users, MapPin, Package, Building2, Plus, Network, Settings, User, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
+import { Home, Workflow, Users, MapPin, Package, Building2, Plus, Network, User, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 
@@ -27,10 +27,16 @@ export default function Sidebar({ isOpen = true, onClose, onAddEntity, isExpande
   const location = useLocation();
   const pathname = location.pathname;
   const [internalIsExpanded, setInternalIsExpanded] = useState(true);
+  const [showComingSoon, setShowComingSoon] = useState(false);
 
   // Use controlled state if provided, otherwise use internal state
   const isExpanded = controlledIsExpanded !== undefined ? controlledIsExpanded : internalIsExpanded;
   const handleToggleExpand = onToggleExpand || (() => setInternalIsExpanded(!internalIsExpanded));
+
+  const handleGraphViewClick = () => {
+    setShowComingSoon(true);
+    setTimeout(() => setShowComingSoon(false), 2000);
+  };
 
   return (
     <>
@@ -140,8 +146,9 @@ export default function Sidebar({ isOpen = true, onClose, onAddEntity, isExpande
         </nav>
 
         {/* Bottom icons */}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 relative">
           <button
+            onClick={handleGraphViewClick}
             className={`
               flex items-center rounded-xl text-light-text hover:text-white-text hover:bg-card/50 transition-colors
               ${isExpanded ? 'gap-3 p-3' : 'p-3 justify-center'}
@@ -151,16 +158,13 @@ export default function Sidebar({ isOpen = true, onClose, onAddEntity, isExpande
             <Network className="w-5 h-5 flex-shrink-0" />
             {isExpanded && <span className="text-sm font-medium">Graph View</span>}
           </button>
-          <button
-            className={`
-              flex items-center rounded-xl text-light-text hover:text-white-text hover:bg-card/50 transition-colors
-              ${isExpanded ? 'gap-3 p-3' : 'p-3 justify-center'}
-            `}
-            title="Settings"
-          >
-            <Settings className="w-5 h-5 flex-shrink-0" />
-            {isExpanded && <span className="text-sm font-medium">Settings</span>}
-          </button>
+
+          {/* Coming Soon Popup */}
+          {showComingSoon && (
+            <div className="absolute left-full ml-2 top-0 bg-card rounded-lg px-3 py-2 shadow-lg z-50 whitespace-nowrap animate-fade-in">
+              <p className="text-sm text-white-text font-medium">Coming soon!</p>
+            </div>
+          )}
           <Link
             to="/profile"
             onClick={() => onClose && onClose()}
