@@ -5,7 +5,9 @@ import { useNavigate } from 'react-router-dom';
 
 interface MomentCardProps {
   id: string;
-  title: string;
+  book: string;
+  chapter: string;
+  moment: string;
   content: string;
   isExpanded?: boolean;
   onEditClick?: () => void;
@@ -13,7 +15,9 @@ interface MomentCardProps {
 
 export default function MomentCard({
   id,
-  title,
+  book,
+  chapter,
+  moment,
   content,
   isExpanded = false,
   onEditClick
@@ -28,8 +32,11 @@ export default function MomentCard({
     }
   };
 
+  // Truncate content if not expanded
+  const displayContent = isExpanded ? content : content.slice(0, 120) + (content.length > 120 ? '...' : '');
+
   return (
-    <div className="relative pl-8 pb-6">
+    <div className="relative pl-8 pb-6 group">
       {/* Timeline line */}
       <div className="absolute left-[6px] top-0 bottom-0 w-1 bg-accent/40 rounded-full" />
 
@@ -49,14 +56,22 @@ export default function MomentCard({
           : 'bg-card hover:bg-card-on-card cursor-pointer'
         }
       `}>
-        {/* Title */}
-        <h3 className={`text-base font-semibold mb-2 ${isExpanded ? 'text-white-text' : 'text-white-text/90'}`}>
-          {title || 'Untitled Moment'}
-        </h3>
+        {/* Badges */}
+        <div className="flex items-center gap-2 mb-2 flex-wrap">
+          <span className="px-2 py-1 bg-accent/20 text-accent rounded text-xs font-medium">
+            {book}
+          </span>
+          <span className="px-2 py-1 bg-accent/20 text-accent rounded text-xs font-medium">
+            {chapter}
+          </span>
+          <span className="px-2 py-1 bg-accent/20 text-accent rounded text-xs font-medium">
+            {moment}
+          </span>
+        </div>
 
         {/* Content preview */}
         <p className={`text-sm leading-relaxed mb-3 ${isExpanded ? 'text-white' : 'text-light-text'}`}>
-          {content || 'No content yet...'}
+          {displayContent || 'No content yet...'}
         </p>
 
         {/* Edit button (only show when expanded) */}

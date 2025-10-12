@@ -14,16 +14,22 @@ interface Moment {
 
 interface MomentsListProps {
   moments: Moment[];
+  entityName?: string;
   hasMore?: boolean;
   onLoadMore?: () => void;
 }
 
-export default function MomentsList({ moments }: MomentsListProps) {
+export default function MomentsList({ moments, entityName }: MomentsListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(moments.length > 1 ? moments[1]?.id : null);
   const [displayedMoments, setDisplayedMoments] = useState<Moment[]>(moments.slice(0, 10));
   const [loading, setLoading] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const observerTarget = useRef<HTMLDivElement>(null);
+
+  // Update displayed moments when moments prop changes
+  useEffect(() => {
+    setDisplayedMoments(moments.slice(0, 10));
+  }, [moments]);
 
   // Infinite scroll observer
   useEffect(() => {
@@ -77,42 +83,55 @@ export default function MomentsList({ moments }: MomentsListProps) {
         </div>
       </div>
 
-      {/* Scrollable Moments timeline */}
-      <div
-        ref={scrollContainerRef}
-        className="max-h-[60vh] lg:max-h-[calc(100vh-300px)] overflow-y-auto pr-2 pl-1 scrollbar-thin scrollbar-thumb-card-on-card scrollbar-track-transparent hover:scrollbar-thumb-foreground"
-        style={{
-          scrollBehavior: 'smooth'
-        }}
-      >
-        <div className="space-y-0">
-          {displayedMoments.map((moment) => (
-            <div
-              key={moment.id}
-              onClick={() => setExpandedId(expandedId === moment.id ? null : moment.id)}
-            >
-              <MomentCard
-                id={moment.id}
-                title={moment.moment || 'Untitled Moment'}
-                content={moment.content}
-                isExpanded={expandedId === moment.id}
-              />
-            </div>
-          ))}
-
-          {/* Loading indicator / Intersection observer target */}
-          {displayedMoments.length < moments.length && (
-            <div ref={observerTarget} className="py-4 text-center">
-              {loading && (
-                <div className="flex items-center justify-center gap-2 text-light-text text-sm">
-                  <div className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
-                  Loading more moments...
-                </div>
-              )}
-            </div>
-          )}
+      {/* Empty state */}
+      {moments.length === 0 ? (
+        <div className="flex items-center justify-center py-16">
+          <p className="text-light-text text-sm">
+            {entityName
+              ? `${entityName} doesn't exist in any moments yet.`
+              : 'No moments found.'}
+          </p>
         </div>
-      </div>
+      ) : (
+        /* Scrollable Moments timeline */
+        <div
+          ref={scrollContainerRef}
+          className="max-h-[60vh] lg:max-h-[calc(100vh-300px)] overflow-y-auto pr-2 pl-1 scrollbar-thin scrollbar-thumb-card-on-card scrollbar-track-transparent hover:scrollbar-thumb-foreground"
+          style={{
+            scrollBehavior: 'smooth'
+          }}
+        >
+          <div className="space-y-0">
+            {displayedMoments.map((moment) => (
+              <div
+                key={moment.id}
+                onClick={() => setExpandedId(expandedId === moment.id ? null : moment.id)}
+              >
+                <MomentCard
+                  id={moment.id}
+                  book={moment.book}
+                  chapter={moment.chapter}
+                  moment={moment.moment}
+                  content={moment.content}
+                  isExpanded={expandedId === moment.id}
+                />
+              </div>
+            ))}
+
+            {/* Loading indicator / Intersection observer target */}
+            {displayedMoments.length < moments.length && (
+              <div ref={observerTarget} className="py-4 text-center">
+                {loading && (
+                  <div className="flex items-center justify-center gap-2 text-light-text text-sm">
+                    <div className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+                    Loading more moments...
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <style jsx>{`
         @keyframes fadeIn {

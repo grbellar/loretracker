@@ -130,7 +130,7 @@ export default function EntityDetail() {
     if (!config || !id) return;
 
     try {
-      const response = await fetch(`/api/moments?entity_id=${id}&entity_type=${config.type}`, {
+      const response = await fetch(`/api/moments/all?entity_id=${id}&entity_type=${config.type}`, {
         credentials: 'include',
       });
 
@@ -381,7 +381,7 @@ export default function EntityDetail() {
 
             {/* Moments Section - Desktop only */}
             <div className="hidden lg:block">
-              <MomentsList moments={moments} />
+              <MomentsList moments={moments} entityName={entity.name} />
             </div>
           </div>
 
@@ -419,7 +419,7 @@ export default function EntityDetail() {
 
         {/* Moments Section - Mobile/Tablet only (below custom fields) */}
         <div className="lg:hidden mt-8">
-          <MomentsList moments={moments} />
+          <MomentsList moments={moments} entityName={entity.name} />
         </div>
       </div>
 

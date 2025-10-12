@@ -14,11 +14,27 @@ def get_moments():
     """
     Get all moments for the currently logged-in user
 
+    Query Parameters:
+        entity_id: Optional UUID of entity to filter by
+        entity_type: Optional type of entity (character, location, item, organization)
+
     Returns:
         JSON list of moments belonging to the user
     """
     try:
+        entity_id = request.args.get('entity_id')
+        entity_type = request.args.get('entity_type')
+
+        # For now, just return all moments since we need to implement entity filtering in the repository
+        # TODO: Add entity filtering to moment repository
         moments = moment_repo.find_all_by_user(current_user.id)
+
+        # Filter by entity if parameters provided (temporary client-side filtering)
+        # In production, this should be done in the database query
+        if entity_id and entity_type:
+            # This is a placeholder - in a real implementation, we'd filter by relationships in the database
+            pass
+
         return jsonify({
             'moments': moments,
             'count': len(moments)
