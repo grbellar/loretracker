@@ -232,6 +232,12 @@ Dashboard → loretracker-frontend → Logs
 
 ## Troubleshooting
 
+### Backend: "undefined symbol: _PyInterpreterState_Get"
+
+**Problem**: psycopg2-binary incompatibility with Python 3.13
+
+**Solution**: Already fixed in `render.yaml` with `runtimeVersion: "3.12"`. Python 3.12 has full psycopg2 support.
+
 ### Frontend Shows 404
 
 **Problem**: React routes return 404 on refresh

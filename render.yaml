@@ -21,6 +21,7 @@ services:
   - type: web
     name: loretracker-backend
     runtime: python
+    runtimeVersion: "3.12"
     buildCommand: cd backend && pip install -r requirements.txt
     startCommand: cd backend && gunicorn app:app --bind 0.0.0.0:$PORT
     envVars:
@@ -36,6 +37,11 @@ services:
       - key: NEO4J_USERNAME
         value: neo4j
       - key: NEO4J_PASSWORD
+        sync: false  # Manual secret - add in Render dashboard
+
+
+      # OpenAI API key
+      - key: OPENAI_API_KEY
         sync: false  # Manual secret - add in Render dashboard
 
       # Flask configuration
