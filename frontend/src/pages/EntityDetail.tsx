@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { Trash2, Plus } from 'lucide-react';
 import Breadcrumb from '../components/Breadcrumb';
@@ -27,6 +27,13 @@ interface Moment {
   timestamp?: string;
   created_at: string;
   updated_at: string;
+}
+
+interface Label {
+  id: string;
+  text: string;
+  color?: string;
+  created_at: string;
 }
 
 type EntityType = 'character' | 'location' | 'item' | 'organization';
@@ -85,21 +92,35 @@ export default function EntityDetail() {
 
   const [entity, setEntity] = useState<EntityData | null>(null);
   const [moments, setMoments] = useState<Moment[]>([]);
+  const [labels, setLabels] = useState<Label[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [editedName, setEditedName] = useState('');
   const [editedDescription, setEditedDescription] = useState('');
-  const [activeTab, setActiveTab] = useState<'character' | 'jedi'>('character');
+  const [activeTab, setActiveTab] = useState<string>('');
   const [isSaving, setIsSaving] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [isAddingLabel, setIsAddingLabel] = useState(false);
+  const [newLabelText, setNewLabelText] = useState('');
+  const [editingLabelId, setEditingLabelId] = useState<string | null>(null);
+  const [editedLabelText, setEditedLabelText] = useState('');
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (config && id) {
       fetchEntity();
       fetchMoments();
+      fetchLabels();
     }
   }, [entityType, id]);
+
+  // Set active tab to first label when labels are loaded
+  useEffect(() => {
+    if (labels.length > 0 && !activeTab) {
+      setActiveTab(labels[0].text);
+    }
+  }, [labels]);
 
   const fetchEntity = async () => {
     if (!config || !id) return;
@@ -147,6 +168,180 @@ export default function EntityDetail() {
       // Don't show error for moments - it's not critical
     }
   };
+
+  const fetchLabels = async () => {
+    if (!config || !id) return;
+
+    try {
+      // Capitalize first letter for node_type (Character, Location, etc.)
+      const nodeType = config.singularLabel;
+      const response = await fetch(`/api/labels/for-node/${id}?node_type=${nodeType}`, {
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setLabels(data.labels || []);
+      }
+    } catch (err) {
+      console.error('Error fetching labels:', err);
+      // Don't show error for labels - it's not critical
+    }
+  };
+
+  const createLabel = async (labelText: string) => {
+    if (!config || !id || !labelText.trim()) return;
+
+    try {
+      const nodeType = config.singularLabel;
+      const response = await fetch('/api/labels/create-on-node', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          node_id: id,
+          node_type: nodeType,
+          label_text: labelText.trim(),
+          color: '#6366F1', // Default indigo color
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        // Add the new label to the list
+        setLabels([...labels, data.label]);
+        // Set it as the active tab
+        setActiveTab(data.label.text);
+        // Clear the input
+        setNewLabelText('');
+        setIsAddingLabel(false);
+        // Show success toast
+        setToast({
+          message: 'Label created successfully!',
+          type: 'success'
+        });
+      } else {
+        throw new Error('Failed to create label');
+      }
+    } catch (err) {
+      console.error('Error creating label:', err);
+      setToast({
+        message: 'Failed to create label',
+        type: 'error'
+      });
+    }
+  };
+
+  const updateLabel = async (labelId: string, newText: string) => {
+    if (!newText.trim()) {
+      setToast({
+        message: 'Label text cannot be empty',
+        type: 'error'
+      });
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/labels/update/${labelId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          label_text: newText.trim(),
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        // Update the label in the list
+        setLabels(labels.map(label =>
+          label.id === labelId
+            ? { ...label, text: data.label.text }
+            : label
+        ));
+        // Update active tab if it was the edited label
+        const oldLabel = labels.find(l => l.id === labelId);
+        if (oldLabel && activeTab === oldLabel.text) {
+          setActiveTab(data.label.text);
+        }
+        // Clear editing state
+        setEditingLabelId(null);
+        setEditedLabelText('');
+        // Show success toast
+        setToast({
+          message: 'Label updated successfully!',
+          type: 'success'
+        });
+      } else {
+        throw new Error('Failed to update label');
+      }
+    } catch (err) {
+      console.error('Error updating label:', err);
+      setToast({
+        message: 'Failed to update label',
+        type: 'error'
+      });
+      // Reset editing state on error
+      setEditingLabelId(null);
+      setEditedLabelText('');
+    }
+  };
+
+  const handleLabelInputChange = (value: string) => {
+    setNewLabelText(value);
+
+    // Clear existing timer
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    // Set new timer - create label after 800ms of no typing
+    if (value.trim()) {
+      debounceTimerRef.current = setTimeout(() => {
+        createLabel(value);
+      }, 800);
+    }
+  };
+
+  const handleLabelDoubleClick = (label: Label) => {
+    setEditingLabelId(label.id);
+    setEditedLabelText(label.text);
+  };
+
+  const handleEditLabelKeyDown = (e: React.KeyboardEvent, labelId: string) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      updateLabel(labelId, editedLabelText);
+    } else if (e.key === 'Escape') {
+      // Cancel editing
+      setEditingLabelId(null);
+      setEditedLabelText('');
+    }
+  };
+
+  const handleEditLabelBlur = (labelId: string) => {
+    // Save on blur if there's text
+    if (editedLabelText.trim()) {
+      updateLabel(labelId, editedLabelText);
+    } else {
+      // Cancel if empty
+      setEditingLabelId(null);
+      setEditedLabelText('');
+    }
+  };
+
+  // Cleanup timer on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleSave = async () => {
     if (!config || !id) return;
@@ -274,27 +469,58 @@ export default function EntityDetail() {
             {/* Tabs and Delete button row */}
             <div className="flex items-center justify-between gap-2 mb-4">
               <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setActiveTab('character')}
-                  className="px-3 py-1 rounded-md text-sm font-medium bg-card-on-card text-accent hover:bg-foreground transition-colors"
-                >
-                  {config.singularLabel}
-                </button>
-                {config.type === 'character' && (
+                {/* Dynamic label badges */}
+                {labels.map((label) => (
+                  editingLabelId === label.id ? (
+                    <input
+                      key={label.id}
+                      type="text"
+                      value={editedLabelText}
+                      onChange={(e) => setEditedLabelText(e.target.value)}
+                      onKeyDown={(e) => handleEditLabelKeyDown(e, label.id)}
+                      onBlur={() => handleEditLabelBlur(label.id)}
+                      className="px-3 py-1 rounded-md text-sm font-medium bg-card-on-card text-accent border border-accent focus:outline-none"
+                      autoFocus
+                    />
+                  ) : (
+                    <button
+                      key={label.id}
+                      onClick={() => setActiveTab(label.text)}
+                      onDoubleClick={() => handleLabelDoubleClick(label)}
+                      className="px-3 py-1 rounded-md text-sm font-medium bg-card-on-card text-accent hover:bg-foreground transition-colors"
+                      title="Double-click to edit"
+                    >
+                      {label.text}
+                    </button>
+                  )
+                ))}
+
+                {/* Add label input or button */}
+                {isAddingLabel ? (
+                  <input
+                    type="text"
+                    value={newLabelText}
+                    onChange={(e) => handleLabelInputChange(e.target.value)}
+                    onBlur={() => {
+                      // Cancel if empty
+                      if (!newLabelText.trim()) {
+                        setIsAddingLabel(false);
+                        setNewLabelText('');
+                      }
+                    }}
+                    className="w-24 px-3 py-1 rounded-md text-sm font-medium bg-card-on-card text-accent border border-accent focus:outline-none"
+                    placeholder="Label..."
+                    autoFocus
+                  />
+                ) : (
                   <button
-                    onClick={() => setActiveTab('jedi')}
-                    className="px-3 py-1 rounded-md text-sm font-medium bg-card-on-card text-accent hover:bg-foreground transition-colors"
+                    onClick={() => setIsAddingLabel(true)}
+                    className="w-6 h-6 flex items-center justify-center rounded-md text-sm font-medium bg-card-on-card text-accent hover:bg-foreground transition-colors"
+                    title="Add label"
                   >
-                    Jedi
+                    <Plus className="w-4 h-4" />
                   </button>
                 )}
-                <button
-                  onClick={() => console.log('Add new tab')}
-                  className="w-6 h-6 flex items-center justify-center rounded-md text-sm font-medium bg-card-on-card text-accent hover:bg-foreground transition-colors"
-                  title="Add label"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
               </div>
 
               {/* Delete button */}

@@ -229,7 +229,8 @@ class LabelRepository:
         text_filter = "AND l.text = $label_text" if label_text else ""
 
         query = f"""
-        MATCH (n {{user_id: $user_id}})-[:HAS_LABEL]->(l:Label {{created_by: $user_id}} {text_filter})
+        MATCH (n {{user_id: $user_id}})-[:HAS_LABEL]->(l:Label {{created_by: $user_id}})
+        WHERE 1=1 {text_filter}
         OPTIONAL MATCH (n)-[r {{id: l.target_relationship_id}}]->(target)
         RETURN
             l.id as id,

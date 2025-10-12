@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { Menu } from 'lucide-react'
 import Sidebar from './components/Sidebar'
@@ -20,6 +20,7 @@ function AppLayout() {
   const [showNewEntityModal, setShowNewEntityModal] = useState(false)
   const [toast, setToast] = useState<ToastState | null>(null)
   const location = useLocation()
+  const navigate = useNavigate()
 
   // Don't show sidebar on auth pages
   const isAuthPage = location.pathname === '/login' || location.pathname === '/signup'
@@ -35,6 +36,39 @@ function AppLayout() {
     setTimeout(() => {
       window.location.reload()
     }, 800)
+  }
+
+  const handleLogout = async () => {
+    try {
+      const response = await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+      })
+
+      if (response.ok) {
+        // Show success toast
+        setToast({
+          message: 'You have been logged out.',
+          type: 'success'
+        })
+
+        // Redirect to login after a short delay
+        setTimeout(() => {
+          navigate('/login')
+        }, 800)
+      } else {
+        setToast({
+          message: 'Failed to logout. Please try again.',
+          type: 'error'
+        })
+      }
+    } catch (err) {
+      console.error('Logout error:', err)
+      setToast({
+        message: 'An error occurred during logout.',
+        type: 'error'
+      })
+    }
   }
 
   return (
@@ -62,6 +96,7 @@ function AppLayout() {
             setShowNewEntityModal(true);
             setIsSidebarOpen(false); // Close sidebar when opening modal on mobile
           }}
+          onLogout={handleLogout}
         />
       )}
 

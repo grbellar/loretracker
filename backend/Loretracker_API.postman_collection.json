@@ -40,6 +40,11 @@
 			"key": "relationship_id",
 			"value": "550e8400-e29b-41d4-a716-446655440000",
 			"type": "string"
+		},
+		{
+			"key": "label_id",
+			"value": "550e8400-e29b-41d4-a716-446655440000",
+			"type": "string"
 		}
 	],
 	"item": [
@@ -1170,6 +1175,247 @@
 				}
 			],
 			"description": "Graph relationship endpoints for connecting entities and moments in Neo4j (all require authentication)"
+		},
+		{
+			"name": "Labels",
+			"item": [
+				{
+					"name": "Create Label on Node",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    if (response.label && response.label.id) {",
+									"        pm.collectionVariables.set('label_id', response.label.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"node_id\": \"{{character_id}}\",\n    \"node_type\": \"Character\",\n    \"label_text\": \"Main Character\",\n    \"color\": \"#FF5733\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/labels/create-on-node",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"labels",
+								"create-on-node"
+							]
+						},
+						"description": "Create a label on a node (Character, Location, Item, Organization, Moment)"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Label on Relationship",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"relationship_id\": \"{{relationship_id}}\",\n    \"label_text\": \"Secret\",\n    \"color\": \"#9B59B6\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/labels/create-on-relationship",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"labels",
+								"create-on-relationship"
+							]
+						},
+						"description": "Create a label on a relationship"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Labels for Node",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/labels/for-node/{{character_id}}?node_type=Character",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"labels",
+								"for-node",
+								"{{character_id}}"
+							],
+							"query": [
+								{
+									"key": "node_type",
+									"value": "Character",
+									"description": "Type of node: Character, Location, Item, Organization, Moment"
+								}
+							]
+						},
+						"description": "Get all labels for a specific node"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Labels for Relationship",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/labels/for-relationship/{{relationship_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"labels",
+								"for-relationship",
+								"{{relationship_id}}"
+							]
+						},
+						"description": "Get all labels for a specific relationship"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Labels",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/labels/all",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"labels",
+								"all"
+							],
+							"query": [
+								{
+									"key": "text",
+									"value": "Main Character",
+									"description": "Optional: filter by label text",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Get all labels for current user, optionally filtered by text"
+					},
+					"response": []
+				},
+				{
+					"name": "Find Nodes with Label",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/labels/nodes-with-label?text=Main Character",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"labels",
+								"nodes-with-label"
+							],
+							"query": [
+								{
+									"key": "text",
+									"value": "Main Character",
+									"description": "Label text to search for (required)"
+								},
+								{
+									"key": "node_type",
+									"value": "Character",
+									"description": "Optional: filter by node type",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Find all nodes that have a specific label"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Label",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"label_text\": \"Protagonist\",\n    \"color\": \"#E74C3C\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/labels/update/{{label_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"labels",
+								"update",
+								"{{label_id}}"
+							]
+						},
+						"description": "Update a label's text or color"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Label",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/labels/delete/{{label_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"labels",
+								"delete",
+								"{{label_id}}"
+							]
+						},
+						"description": "Delete a label by ID"
+					},
+					"response": []
+				}
+			],
+			"description": "Label endpoints for categorizing and tagging nodes and relationships in Neo4j (all require authentication)"
 		}
 	]
 }

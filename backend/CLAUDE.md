@@ -965,6 +965,13 @@ Response (200):
 - **CORS Support**: Configured for frontend communication
 - **Environment Configuration**: Separate configs for dev/test/production
 
+### Labels System
+- **Flexible Categorization**: Tag any node (Character, Location, Item, Organization, Moment) or relationship
+- **Visual Organization**: Optional color coding for labels
+- **Search & Filter**: Find all nodes with a specific label
+- **Multi-tenant Isolation**: Labels are scoped to the user who created them
+- **Rich Metadata**: Store label text and color for UI rendering
+
 ## Multi-Tenant Security
 
 **CRITICAL**: All Neo4j queries MUST filter by `user_id` to ensure data isolation.
@@ -1252,3 +1259,152 @@ curl -X POST http://localhost:5001/api/relationships/create \
 4. **Query both directions when needed**: Use `direction='both'` to find all connections
 5. **Clean up on deletion**: When deleting nodes, delete their relationships too
 6. **Use indexes**: Neo4j indexes on `user_id` and `id` properties speed up queries
+
+## Labels Architecture
+
+### Overview
+
+Loretracker's **Labels system** provides flexible categorization and tagging for all graph elements. Unlike Neo4j's built-in node labels (which define node types like Character or Location), these are custom user-created tags that can be attached to any node or relationship.
+
+### Key Concepts
+
+**Label Node**: A separate Neo4j node storing the label metadata (text, color, created_by, target_type)
+**HAS_LABEL Relationship**: Connects nodes to their labels
+**Target Types**: Labels can target either 'node' or 'relationship'
+**Color Support**: Optional hex color codes for visual organization in the UI
+
+### Architecture Design
+
+Labels are implemented as separate Label nodes rather than properties or Neo4j labels because:
+
+1. **Flexibility**: Can attach multiple labels to any entity
+2. **Queryability**: Easy to find all nodes with a specific label
+3. **Metadata**: Labels can store their own properties (color, created_at, etc.)
+4. **Relationships**: Neo4j doesn't support relationships to relationships, so we store `target_relationship_id` in label properties
+
+### Graph Structure
+
+#### Labels on Nodes
+```cypher
+(Character {id: "char-uuid", user_id: "user-uuid"})-[:HAS_LABEL]->(Label {
+    id: "label-uuid",
+    text: "Main Character",
+    color: "#FF5733",
+    target_type: "node",
+    created_by: "user-uuid",
+    created_at: "2025-10-12T12:00:00Z"
+})
+```
+
+#### Labels on Relationships
+```cypher
+(Character {id: "char-uuid", user_id: "user-uuid"})-[:HAS_LABEL]->(Label {
+    id: "label-uuid",
+    text: "Secret",
+    color: "#9B59B6",
+    target_type: "relationship",
+    target_relationship_id: "relationship-uuid",
+    created_by: "user-uuid",
+    created_at: "2025-10-12T12:00:00Z"
+})
+```
+
+Note: For relationship labels, the Label node is connected to the **source** node of the relationship, and stores the `target_relationship_id` to identify which relationship it labels.
+
+### Security Model
+
+Labels inherit the same multi-tenant security as all other features:
+
+```cypher
+MATCH (n {user_id: $user_id})-[:HAS_LABEL]->(l:Label {created_by: $user_id})
+```
+
+**Key points**:
+- ✅ Labels can only be created on nodes/relationships you own
+- ✅ Labels are filtered by `created_by` matching `user_id`
+- ✅ Cannot query or modify labels created by other users
+- ✅ Parent node must have matching `user_id`
+
+### Label Repository Pattern
+
+The `LabelRepository` handles all label operations:
+
+```python
+from repositories import LabelRepository
+
+label_repo = LabelRepository(neo4j_db)
+
+# Create label on a node
+label_repo.create_label_on_node(
+    user_id=current_user.id,
+    node_id=character_id,
+    node_type='Character',
+    label_text='Main Character',
+    color='#FF5733'
+)
+
+# Create label on a relationship
+label_repo.create_label_on_relationship(
+    user_id=current_user.id,
+    relationship_id=relationship_id,
+    label_text='Secret',
+    color='#9B59B6'
+)
+
+# Find all nodes with a label
+nodes = label_repo.find_nodes_with_label(
+    user_id=current_user.id,
+    label_text='Main Character',
+    node_type='Character'  # Optional filter
+)
+```
+
+### Common Use Cases
+
+**Character Classification**:
+- Label characters as "Protagonist", "Antagonist", "Supporting", "Mentor"
+- Tag with "Alive", "Deceased", "Unknown Status"
+
+**Location Organization**:
+- "Safe Haven", "Dangerous", "Unexplored", "Home Base"
+- "Urban", "Rural", "Wilderness", "Dungeon"
+
+**Moment Categorization**:
+- "Turning Point", "Character Development", "Action Scene"
+- "Flashback", "Dream Sequence", "Foreshadowing"
+
+**Relationship Context**:
+- "Secret", "Public", "Complicated", "Forbidden"
+- "Temporary", "Permanent", "Evolving"
+
+### Query Patterns
+
+#### Find all labels for a node
+```cypher
+MATCH (n:Character {id: $node_id, user_id: $user_id})-[:HAS_LABEL]->(l:Label {target_type: 'node'})
+RETURN l.id, l.text, l.color, l.created_at
+ORDER BY l.created_at DESC
+```
+
+#### Find all nodes with a specific label
+```cypher
+MATCH (n {user_id: $user_id})-[:HAS_LABEL]->(l:Label {text: $label_text, target_type: 'node'})
+RETURN n.id, labels(n)[0] as type, COALESCE(n.name, n.title) as name
+ORDER BY n.created_at DESC
+```
+
+#### Get all unique label texts for a user
+```cypher
+MATCH (n {user_id: $user_id})-[:HAS_LABEL]->(l:Label {created_by: $user_id})
+RETURN DISTINCT l.text, l.color
+ORDER BY l.text
+```
+
+### Best Practices
+
+1. **Consistent naming**: Use title case for label text ("Main Character" not "main character")
+2. **Color consistency**: Reuse colors for the same label text across different nodes
+3. **Descriptive labels**: Use clear, meaningful labels that communicate intent
+4. **Don't over-label**: Apply labels judiciously to maintain clarity
+5. **Clean up on deletion**: Use `delete_labels_for_node()` when deleting entities
+6. **Batch queries**: When displaying many nodes, fetch labels in a single query

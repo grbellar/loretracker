@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { User, Mail, Calendar, Save, Moon, Sun, FileText } from 'lucide-react';
+import { User, Mail, Calendar, Save, Moon, Sun, FileText, Book, Trash2, Loader2 } from 'lucide-react';
 
 interface UserData {
   id: string;
@@ -9,6 +9,31 @@ interface UserData {
 }
 
 type Theme = 'dark' | 'light';
+
+interface DemoDataInfo {
+  exists: boolean;
+  total: number;
+  breakdown: {
+    Character: number;
+    Location: number;
+    Item: number;
+    Organization: number;
+    Moment: number;
+  };
+}
+
+interface CollectionInfo {
+  id: string;
+  name: string;
+  description: string;
+  entity_counts: {
+    characters: number;
+    locations: number;
+    items: number;
+    organizations: number;
+    moments: number;
+  };
+}
 
 export default function Profile() {
   const [userData, setUserData] = useState<UserData | null>(null);
@@ -26,8 +51,17 @@ export default function Profile() {
   const [theme, setTheme] = useState<Theme>('dark');
   const [momentNaming, setMomentNaming] = useState<string>('Moment');
 
+  // Demo data state
+  const [demoData, setDemoData] = useState<DemoDataInfo | null>(null);
+  const [collections, setCollections] = useState<CollectionInfo[]>([]);
+  const [selectedCollection, setSelectedCollection] = useState<string | null>(null);
+  const [loadingDemo, setLoadingDemo] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
   useEffect(() => {
     fetchUserData();
+    fetchDemoDataInfo();
+    fetchCollections();
   }, []);
 
   const fetchUserData = async () => {
@@ -91,6 +125,109 @@ export default function Profile() {
       day: 'numeric',
       year: 'numeric'
     });
+  };
+
+  const fetchDemoDataInfo = async () => {
+    try {
+      const response = await fetch('/api/demo/check', {
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setDemoData(data);
+      }
+    } catch (err) {
+      console.error('Error fetching demo data info:', err);
+    }
+  };
+
+  const fetchCollections = async () => {
+    try {
+      const response = await fetch('/api/demo/collections');
+
+      if (response.ok) {
+        const data = await response.json();
+        setCollections(data.collections || []);
+        // Set first collection as default selection
+        if (data.collections && data.collections.length > 0) {
+          setSelectedCollection(data.collections[0].id);
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching collections:', err);
+    }
+  };
+
+  const handleLoadDemoData = async (collectionId: string) => {
+    setLoadingDemo(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/demo/populate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ collection_id: collectionId }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to load demo data');
+      }
+
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+
+      // Refresh demo data info
+      await fetchDemoDataInfo();
+
+      // Reload the page after a short delay to show all new data
+      setTimeout(() => {
+        window.location.href = '/characters';
+      }, 1500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load demo data');
+    } finally {
+      setLoadingDemo(false);
+    }
+  };
+
+  const handleCleanupDemoData = async () => {
+    setLoadingDemo(true);
+    setError(null);
+    setShowDeleteConfirm(false);
+
+    try {
+      const response = await fetch('/api/demo/cleanup', {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to cleanup demo data');
+      }
+
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+
+      // Refresh demo data info
+      await fetchDemoDataInfo();
+
+      // Reload the page after a short delay
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to cleanup demo data');
+    } finally {
+      setLoadingDemo(false);
+    }
   };
 
   if (loading) {
@@ -326,6 +463,184 @@ export default function Profile() {
                 <Save className="w-4 h-4" />
                 Save Preferences
               </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Demo Data Card */}
+        <div className="mt-6 bg-card rounded-2xl border border-card-on-card overflow-hidden">
+          <div className="p-6 sm:p-8 space-y-6">
+            <div>
+              <h3 className="text-lg font-semibold text-white-text mb-4 flex items-center gap-2">
+                <Book className="w-5 h-5" />
+                Demo Collections
+              </h3>
+
+              <div className="space-y-4">
+                {/* Description */}
+                <p className="text-sm text-light-text leading-relaxed">
+                  Load sample story data to explore the app's features. Perfect for learning how to use Loretracker!
+                  All demo data is tagged and can be easily removed when you're ready to create your own content.
+                </p>
+
+                {/* Current Demo Data Status */}
+                {demoData && demoData.exists && (
+                  <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-4">
+                    <p className="text-sm text-green-400 font-medium mb-2">
+                      Demo data loaded: {demoData.total} entities
+                    </p>
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      {demoData.breakdown.Character > 0 && (
+                        <span className="text-light-text">
+                          {demoData.breakdown.Character} Characters
+                        </span>
+                      )}
+                      {demoData.breakdown.Location > 0 && (
+                        <span className="text-light-text">
+                          {demoData.breakdown.Location} Locations
+                        </span>
+                      )}
+                      {demoData.breakdown.Item > 0 && (
+                        <span className="text-light-text">
+                          {demoData.breakdown.Item} Items
+                        </span>
+                      )}
+                      {demoData.breakdown.Organization > 0 && (
+                        <span className="text-light-text">
+                          {demoData.breakdown.Organization} Organizations
+                        </span>
+                      )}
+                      {demoData.breakdown.Moment > 0 && (
+                        <span className="text-light-text">
+                          {demoData.breakdown.Moment} Moments
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Collection Selection (Only show if no demo data exists) */}
+                {!demoData?.exists && collections.length > 0 && (
+                  <div className="space-y-3">
+                    {collections.map((collection) => (
+                      <button
+                        key={collection.id}
+                        onClick={() => setSelectedCollection(collection.id)}
+                        className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
+                          selectedCollection === collection.id
+                            ? 'bg-accent/10 border-accent'
+                            : 'bg-background border-card-on-card hover:border-accent/50'
+                        }`}
+                      >
+                        <div className="flex items-start gap-3">
+                          {/* Radio Button Indicator */}
+                          <div className="flex-shrink-0 mt-0.5">
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
+                              selectedCollection === collection.id
+                                ? 'border-accent'
+                                : 'border-light-text'
+                            }`}>
+                              {selectedCollection === collection.id && (
+                                <div className="w-3 h-3 rounded-full bg-accent"></div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Collection Info */}
+                          <div className="flex-1">
+                            <h4 className="text-sm font-semibold text-white-text mb-1">
+                              {collection.name}
+                            </h4>
+                            <p className="text-xs text-light-text mb-2">
+                              {collection.description}
+                            </p>
+                            <div className="flex flex-wrap gap-2 text-xs">
+                              <span className="bg-card px-2 py-1 rounded text-light-text">
+                                {collection.entity_counts.characters} Characters
+                              </span>
+                              <span className="bg-card px-2 py-1 rounded text-light-text">
+                                {collection.entity_counts.locations} Locations
+                              </span>
+                              <span className="bg-card px-2 py-1 rounded text-light-text">
+                                {collection.entity_counts.items} Items
+                              </span>
+                              <span className="bg-card px-2 py-1 rounded text-light-text">
+                                {collection.entity_counts.organizations} Organizations
+                              </span>
+                              <span className="bg-card px-2 py-1 rounded text-light-text">
+                                {collection.entity_counts.moments} Moments
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Action Buttons */}
+                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                  {!demoData?.exists ? (
+                    <button
+                      onClick={() => selectedCollection && handleLoadDemoData(selectedCollection)}
+                      disabled={loadingDemo || !selectedCollection}
+                      className="flex-1 sm:flex-initial px-6 py-3 bg-accent text-white-text rounded-lg font-medium flex items-center justify-center gap-2 hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
+                    >
+                      {loadingDemo ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Loading Demo Data...
+                        </>
+                      ) : (
+                        <>
+                          <Book className="w-4 h-4" />
+                          Load Demo Data
+                        </>
+                      )}
+                    </button>
+                  ) : (
+                    <>
+                      {!showDeleteConfirm ? (
+                        <button
+                          onClick={() => setShowDeleteConfirm(true)}
+                          disabled={loadingDemo}
+                          className="flex-1 sm:flex-initial px-6 py-3 bg-red-500/20 border border-red-500/50 text-red-400 rounded-lg font-medium flex items-center justify-center gap-2 hover:bg-red-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          Clear Demo Data
+                        </button>
+                      ) : (
+                        <div className="flex-1 flex flex-col sm:flex-row gap-2">
+                          <button
+                            onClick={handleCleanupDemoData}
+                            disabled={loadingDemo}
+                            className="flex-1 px-6 py-3 bg-red-500 text-white-text rounded-lg font-medium flex items-center justify-center gap-2 hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
+                          >
+                            {loadingDemo ? (
+                              <>
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                Deleting...
+                              </>
+                            ) : (
+                              <>
+                                <Trash2 className="w-4 h-4" />
+                                Confirm Delete
+                              </>
+                            )}
+                          </button>
+                          <button
+                            onClick={() => setShowDeleteConfirm(false)}
+                            disabled={loadingDemo}
+                            className="px-6 py-3 bg-card border border-card-on-card text-white-text rounded-lg font-medium hover:border-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </div>

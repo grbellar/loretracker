@@ -36,18 +36,9 @@ export default function MomentCard({
   const displayContent = isExpanded ? content : content.slice(0, 120) + (content.length > 120 ? '...' : '');
 
   return (
-    <div className="relative pb-6 group flex items-start gap-0">
-      {/* Horizontal connecting line */}
-      {isExpanded ? (
-        // Thicker line for expanded moments
-        <div className="flex-shrink-0 w-8 h-[2px] mt-6 bg-accent" />
-      ) : (
-        // Thinner line for collapsed moments
-        <div className="flex-shrink-0 w-8 h-[1px] mt-6 bg-accent/60" />
-      )}
-
+    <div className="relative pb-6 group">
       <div className={`
-        flex-1 rounded-lg p-4 transition-all
+        rounded-lg p-4 transition-all
         ${isExpanded
           ? 'bg-card-on-card border-2 border-accent'
           : 'bg-card hover:bg-card-on-card cursor-pointer'

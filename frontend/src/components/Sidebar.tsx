@@ -1,4 +1,4 @@
-import { Home, Workflow, Users, MapPin, Package, Building2, Plus, Network, Settings, User, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Home, Workflow, Users, MapPin, Package, Building2, Plus, Network, Settings, User, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 
@@ -8,6 +8,7 @@ interface SidebarProps {
   onAddEntity?: () => void;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
+  onLogout?: () => void;
 }
 
 const navigationItems = [
@@ -22,7 +23,7 @@ const entityItems = [
   { icon: Building2, label: 'Organizations', href: '/organizations' },
 ];
 
-export default function Sidebar({ isOpen = true, onClose, onAddEntity, isExpanded: controlledIsExpanded, onToggleExpand }: SidebarProps) {
+export default function Sidebar({ isOpen = true, onClose, onAddEntity, isExpanded: controlledIsExpanded, onToggleExpand, onLogout }: SidebarProps) {
   const location = useLocation();
   const pathname = location.pathname;
   const [internalIsExpanded, setInternalIsExpanded] = useState(true);
@@ -176,6 +177,20 @@ export default function Sidebar({ isOpen = true, onClose, onAddEntity, isExpande
             <User className="w-5 h-5 flex-shrink-0" />
             {isExpanded && <span className="text-sm font-medium">Profile</span>}
           </Link>
+          <button
+            onClick={() => {
+              onLogout && onLogout();
+              onClose && onClose();
+            }}
+            className={`
+              flex items-center rounded-xl text-light-text hover:text-white-text hover:bg-red-500/10 hover:border-red-500/50 border border-transparent transition-colors
+              ${isExpanded ? 'gap-3 p-3' : 'p-3 justify-center'}
+            `}
+            title="Logout"
+          >
+            <LogOut className="w-5 h-5 flex-shrink-0" />
+            {isExpanded && <span className="text-sm font-medium">Logout</span>}
+          </button>
         </div>
       </aside>
     </>

@@ -58,8 +58,8 @@ def register():
         db.session.add(new_user)
         db.session.commit()
 
-        # Log the user in
-        login_user(new_user)
+        # Log the user in (remember=True for persistent session)
+        login_user(new_user, remember=True)
 
         return jsonify({
             'message': 'User registered successfully',
@@ -105,8 +105,8 @@ def login():
         if not user or not user.check_password(password):
             return jsonify({'error': 'Invalid username or password'}), 401
 
-        # Log the user in
-        login_user(user)
+        # Log the user in (remember=True for persistent session)
+        login_user(user, remember=True)
 
         return jsonify({
             'message': 'Login successful',

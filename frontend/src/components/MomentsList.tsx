@@ -97,47 +97,42 @@ export default function MomentsList({ moments, entityName }: MomentsListProps) {
           </p>
         </div>
       ) : (
-        /* Scrollable Moments timeline with vertical line */
-        <div className="relative flex">
-          {/* Continuous vertical timeline line */}
-          <div className="absolute left-[6px] top-0 bottom-0 w-1 bg-accent/40 rounded-full" />
+        /* Scrollable Moments */
+        <div
+          ref={scrollContainerRef}
+          className="max-h-[60vh] lg:max-h-[calc(100vh-300px)] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-card-on-card scrollbar-track-transparent hover:scrollbar-thumb-foreground"
+          style={{
+            scrollBehavior: 'smooth'
+          }}
+        >
+          <div className="space-y-0">
+            {displayedMoments.map((moment) => (
+              <div
+                key={moment.id}
+                onClick={() => setExpandedId(expandedId === moment.id ? null : moment.id)}
+              >
+                <MomentCard
+                  id={moment.id}
+                  book="Book 1"
+                  chapter="Chapter 1"
+                  moment={moment.title}
+                  content={moment.content || moment.preview || moment.summary || 'No content available'}
+                  isExpanded={expandedId === moment.id}
+                />
+              </div>
+            ))}
 
-          <div
-            ref={scrollContainerRef}
-            className="flex-1 max-h-[60vh] lg:max-h-[calc(100vh-300px)] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-card-on-card scrollbar-track-transparent hover:scrollbar-thumb-foreground"
-            style={{
-              scrollBehavior: 'smooth'
-            }}
-          >
-            <div className="space-y-0">
-              {displayedMoments.map((moment) => (
-                <div
-                  key={moment.id}
-                  onClick={() => setExpandedId(expandedId === moment.id ? null : moment.id)}
-                >
-                  <MomentCard
-                    id={moment.id}
-                    book="Book 1"
-                    chapter="Chapter 1"
-                    moment={moment.title}
-                    content={moment.content || moment.preview || moment.summary || 'No content available'}
-                    isExpanded={expandedId === moment.id}
-                  />
-                </div>
-              ))}
-
-              {/* Loading indicator / Intersection observer target */}
-              {displayedMoments.length < moments.length && (
-                <div ref={observerTarget} className="py-4 text-center">
-                  {loading && (
-                    <div className="flex items-center justify-center gap-2 text-light-text text-sm">
-                      <div className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
-                      Loading more moments...
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            {/* Loading indicator / Intersection observer target */}
+            {displayedMoments.length < moments.length && (
+              <div ref={observerTarget} className="py-4 text-center">
+                {loading && (
+                  <div className="flex items-center justify-center gap-2 text-light-text text-sm">
+                    <div className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+                    Loading more moments...
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
