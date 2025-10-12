@@ -1,0 +1,503 @@
+{
+	"info": {
+		"_postman_id": "loretracker-api-collection",
+		"name": "Loretracker API",
+		"description": "Complete API collection for Loretracker backend - Authentication and Graph/Neo4j endpoints",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:5001",
+			"type": "string"
+		},
+		{
+			"key": "character_id",
+			"value": "550e8400-e29b-41d4-a716-446655440000",
+			"type": "string"
+		},
+		{
+			"key": "moment_id",
+			"value": "550e8400-e29b-41d4-a716-446655440000",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Authentication",
+			"item": [
+				{
+					"name": "Register User",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    if (response.user && response.user.id) {",
+									"        pm.collectionVariables.set('user_id', response.user.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"testuser\",\n    \"email\": \"test@example.com\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/register",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"register"
+							]
+						},
+						"description": "Register a new user account"
+					},
+					"response": []
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    const response = pm.response.json();",
+									"    if (response.user && response.user.id) {",
+									"        pm.collectionVariables.set('user_id', response.user.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"testuser\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"login"
+							]
+						},
+						"description": "Login with username and password. Session cookie will be automatically saved."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Current User",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/auth/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"me"
+							]
+						},
+						"description": "Get current authenticated user information (requires login)"
+					},
+					"response": []
+				},
+				{
+					"name": "Check Auth Status",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/auth/status",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"status"
+							]
+						},
+						"description": "Check if user is currently authenticated"
+					},
+					"response": []
+				},
+				{
+					"name": "Logout",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/auth/logout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"logout"
+							]
+						},
+						"description": "Logout current user (requires authentication)"
+					},
+					"response": []
+				}
+			],
+			"description": "Authentication endpoints for user registration, login, and session management"
+		},
+		{
+			"name": "Health & Test",
+			"item": [
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/health",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"health"
+							]
+						},
+						"description": "Health check endpoint to verify server is running"
+					},
+					"response": []
+				},
+				{
+					"name": "Test Endpoint",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/test",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"test"
+							]
+						},
+						"description": "Test endpoint for frontend communication"
+					},
+					"response": []
+				},
+				{
+					"name": "Test Neo4j Connection",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/test-connection",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"test-connection"
+							]
+						},
+						"description": "Test Neo4j connection and multi-tenancy (requires authentication)"
+					},
+					"response": []
+				}
+			],
+			"description": "General health and test endpoints"
+		},
+		{
+			"name": "Characters",
+			"item": [
+				{
+					"name": "Create Character",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    if (response.character && response.character.id) {",
+									"        pm.collectionVariables.set('character_id', response.character.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Aragorn\",\n    \"description\": \"Ranger of the North, heir to the throne of Gondor\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/characters/create",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"characters",
+								"create"
+							]
+						},
+						"description": "Create a new character (requires authentication)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Characters",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/characters/all",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"characters",
+								"all"
+							]
+						},
+						"description": "Get all characters for current user (requires authentication)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Character by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/characters/get/{{character_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"characters",
+								"get",
+								"{{character_id}}"
+							]
+						},
+						"description": "Get a specific character by ID (requires authentication, user-owned only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Character",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/characters/delete/{{character_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"characters",
+								"delete",
+								"{{character_id}}"
+							]
+						},
+						"description": "Delete a character by ID (requires authentication, user-owned only)"
+					},
+					"response": []
+				}
+			],
+			"description": "Character endpoints for managing characters in Neo4j (all require authentication)"
+		},
+		{
+			"name": "Moments",
+			"item": [
+				{
+					"name": "Create Moment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    if (response.moment && response.moment.id) {",
+									"        pm.collectionVariables.set('moment_id', response.moment.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"The Fellowship Forms\",\n    \"summary\": \"The Council of Elrond decides the fate of the Ring\",\n    \"content\": \"In a great council, representatives from all free peoples gather to discuss the threat of Sauron and the fate of the One Ring.\",\n    \"timestamp\": \"Third Age 3018\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/moments/create",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"moments",
+								"create"
+							]
+						},
+						"description": "Create a new moment/chapter/scene (requires authentication)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Moments",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/moments/all",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"moments",
+								"all"
+							]
+						},
+						"description": "Get all moments for current user (requires authentication)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Moment by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/moments/get/{{moment_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"moments",
+								"get",
+								"{{moment_id}}"
+							]
+						},
+						"description": "Get a specific moment by ID (requires authentication, user-owned only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Moment",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"The Fellowship Forms at Rivendell\",\n    \"summary\": \"Updated summary of the council\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/moments/update/{{moment_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"moments",
+								"update",
+								"{{moment_id}}"
+							]
+						},
+						"description": "Update a moment by ID (requires authentication, user-owned only)"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Moment",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/moments/delete/{{moment_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"moments",
+								"delete",
+								"{{moment_id}}"
+							]
+						},
+						"description": "Delete a moment by ID (requires authentication, user-owned only)"
+					},
+					"response": []
+				}
+			],
+			"description": "Moment endpoints for managing chapters/scenes/milestones in Neo4j (all require authentication)"
+		}
+	]
+}
+

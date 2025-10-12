@@ -77,7 +77,7 @@ backend/
     ├── __init__.py
     ├── auth.py         # Authentication endpoints
     ├── health.py       # Health check endpoints
-    └── graph.py        # Neo4j graph endpoints (multi-tenant)
+    └── characters.py   # Character endpoints (multi-tenant)
 ```
 
 ## API Endpoints
@@ -85,6 +85,7 @@ backend/
 ### General
 - `GET /api/health` - Health check endpoint
 - `GET /api/test` - Test endpoint for frontend communication
+- `GET /api/test-connection` - Test Neo4j connection and user isolation
 
 ### Authentication (`/api/auth`)
 - `POST /api/auth/register` - Register a new user
@@ -93,12 +94,18 @@ backend/
 - `GET /api/auth/me` - Get current user info (requires authentication)
 - `GET /api/auth/status` - Check authentication status
 
-### Graph/Neo4j (`/api/graph`) - All endpoints require authentication
-- `GET /api/graph/characters` - Get all characters for current user
-- `POST /api/graph/characters` - Create a new character for current user
-- `GET /api/graph/characters/<id>` - Get a specific character (user-owned only)
-- `DELETE /api/graph/characters/<id>` - Delete a character (user-owned only)
-- `GET /api/graph/test-connection` - Test Neo4j connection and multi-tenancy
+### Characters (`/api/characters`) - All endpoints require authentication
+- `GET /api/characters/all` - Get all characters for current user
+- `POST /api/characters/create` - Create a new character for current user
+- `GET /api/characters/get/<id>` - Get a specific character (user-owned only)
+- `DELETE /api/characters/delete/<id>` - Delete a character (user-owned only)
+
+### Moments (`/api/moments`) - All endpoints require authentication
+- `GET /api/moments/all` - Get all moments for current user
+- `POST /api/moments/create` - Create a new moment for current user
+- `GET /api/moments/get/<id>` - Get a specific moment (user-owned only)
+- `PUT /api/moments/update/<id>` - Update a moment (user-owned only)
+- `DELETE /api/moments/delete/<id>` - Delete a moment (user-owned only)
 
 ## Authentication API Usage
 
@@ -164,13 +171,13 @@ curl -X POST http://localhost:5001/api/auth/logout \
   -b cookies.txt
 ```
 
-## Graph API Usage (Neo4j)
+## Characters API Usage (Neo4j)
 
-All graph endpoints require authentication. Include the session cookie from login.
+All character endpoints require authentication. Include the session cookie from login.
 
 ### Test Neo4j connection and multi-tenancy
 ```bash
-curl -X GET http://localhost:5001/api/graph/test-connection \
+curl -X GET http://localhost:5001/api/health/test-connection \
   -b cookies.txt
 ```
 
@@ -178,7 +185,7 @@ This creates a test node with your user_id and retrieves only your test nodes, d
 
 ### Create a character
 ```bash
-curl -X POST http://localhost:5001/api/graph/characters \
+curl -X POST http://localhost:5001/api/characters/create \
   -H "Content-Type: application/json" \
   -b cookies.txt \
   -d '{
@@ -202,7 +209,7 @@ Response (201):
 
 ### Get all your characters
 ```bash
-curl -X GET http://localhost:5001/api/graph/characters \
+curl -X GET http://localhost:5001/api/characters/all \
   -b cookies.txt
 ```
 
@@ -223,13 +230,95 @@ Response (200):
 
 ### Get a specific character
 ```bash
-curl -X GET http://localhost:5001/api/graph/characters/550e8400-e29b-41d4-a716-446655440000 \
+curl -X GET http://localhost:5001/api/characters/get/550e8400-e29b-41d4-a716-446655440000 \
   -b cookies.txt
 ```
 
 ### Delete a character
 ```bash
-curl -X DELETE http://localhost:5001/api/graph/characters/550e8400-e29b-41d4-a716-446655440000 \
+curl -X DELETE http://localhost:5001/api/characters/delete/550e8400-e29b-41d4-a716-446655440000 \
+  -b cookies.txt
+```
+
+## Moments API Usage (Neo4j)
+
+All moment endpoints require authentication. Include the session cookie from login.
+
+### Create a moment
+```bash
+curl -X POST http://localhost:5001/api/moments/create \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -d '{
+    "title": "The Fellowship Forms",
+    "summary": "The Council of Elrond decides the fate of the Ring",
+    "content": "In a great council, representatives from all free peoples gather...",
+    "timestamp": "Third Age 3018"
+  }'
+```
+
+Response (201):
+```json
+{
+  "message": "Moment created successfully",
+  "moment": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "title": "The Fellowship Forms",
+    "summary": "The Council of Elrond decides the fate of the Ring",
+    "content": "In a great council, representatives from all free peoples gather...",
+    "word_count": 42,
+    "timestamp": "Third Age 3018",
+    "created_at": "2025-10-11T12:00:00Z",
+    "updated_at": "2025-10-11T12:00:00Z"
+  }
+}
+```
+
+### Get all your moments
+```bash
+curl -X GET http://localhost:5001/api/moments/all \
+  -b cookies.txt
+```
+
+Response (200):
+```json
+{
+  "moments": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "title": "The Fellowship Forms",
+      "summary": "The Council of Elrond decides the fate of the Ring",
+      "content": "In a great council...",
+      "word_count": 42,
+      "timestamp": "Third Age 3018",
+      "created_at": "2025-10-11T12:00:00Z",
+      "updated_at": "2025-10-11T12:00:00Z"
+    }
+  ],
+  "count": 1
+}
+```
+
+### Get a specific moment
+```bash
+curl -X GET http://localhost:5001/api/moments/get/550e8400-e29b-41d4-a716-446655440000 \
+  -b cookies.txt
+```
+
+### Update a moment
+```bash
+curl -X PUT http://localhost:5001/api/moments/update/550e8400-e29b-41d4-a716-446655440000 \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -d '{
+    "title": "The Fellowship Forms at Rivendell",
+    "summary": "Updated summary"
+  }'
+```
+
+### Delete a moment
+```bash
+curl -X DELETE http://localhost:5001/api/moments/delete/550e8400-e29b-41d4-a716-446655440000 \
   -b cookies.txt
 ```
 
@@ -325,12 +414,12 @@ class CharacterRepository:
 Routes remain clean and focused on HTTP concerns:
 
 ```python
-# routes/graph.py
+# routes/characters.py
 from repositories import CharacterRepository
 
 character_repo = CharacterRepository(neo4j_db)
 
-@graph_bp.route('/characters', methods=['GET'])
+@characters_bp.route('/all', methods=['GET'])
 @login_required
 def get_characters():
     try:
@@ -339,7 +428,7 @@ def get_characters():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
-@graph_bp.route('/characters', methods=['POST'])
+@characters_bp.route('/create', methods=['POST'])
 @login_required
 def create_character():
     data = request.get_json()
