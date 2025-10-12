@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Maximize2, Minimize2 } from 'lucide-react';
+import { Maximize2, Minimize2, Plus } from 'lucide-react';
 import Editor from '../components/Editor';
 import EntityQuickLook from '../components/EntityQuickLook';
 import Toast from '../components/Toast';
@@ -15,6 +15,13 @@ interface Moment {
   chapter_name?: string;
   created_at: string;
   updated_at: string;
+}
+
+interface Label {
+  id: string;
+  text: string;
+  color?: string;
+  created_at: string;
 }
 
 export default function MomentEdit() {
@@ -34,7 +41,15 @@ export default function MomentEdit() {
   const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);
   const [selectedEntityType, setSelectedEntityType] = useState<'character' | 'location' | 'item' | 'organization' | null>(null);
 
+  // Label management state
+  const [labels, setLabels] = useState<Label[]>([]);
+  const [isAddingLabel, setIsAddingLabel] = useState(false);
+  const [newLabelText, setNewLabelText] = useState('');
+  const [editingLabelId, setEditingLabelId] = useState<string | null>(null);
+  const [editedLabelText, setEditedLabelText] = useState('');
+
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const [currentTime, setCurrentTime] = useState(Date.now());
 
   // Update current time every 10 seconds
@@ -82,6 +97,9 @@ export default function MomentEdit() {
       setMoment(momentData);
       setTitle(momentData.title || '');
       setContent(momentData.content || '');
+
+      // Fetch labels for this moment
+      fetchLabels();
     } catch (err) {
       console.error('Error fetching moment:', err);
       setToast({
@@ -90,6 +108,127 @@ export default function MomentEdit() {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchLabels = async () => {
+    if (!momentId) return;
+
+    try {
+      const response = await fetch(`/api/labels/for-node/${momentId}?node_type=Moment`, {
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setLabels(data.labels || []);
+      }
+    } catch (err) {
+      console.error('Error fetching labels:', err);
+    }
+  };
+
+  const createLabel = async (labelText: string) => {
+    if (!momentId || !labelText.trim()) return;
+
+    try {
+      const response = await fetch('/api/labels/create-on-node', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          node_id: momentId,
+          node_type: 'Moment',
+          label_text: labelText.trim(),
+          color: '#6366F1',
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setLabels([...labels, data.label]);
+        setNewLabelText('');
+        setIsAddingLabel(false);
+      }
+    } catch (err) {
+      console.error('Error creating label:', err);
+      setToast({
+        message: 'Failed to create label',
+        type: 'error'
+      });
+    }
+  };
+
+  const updateLabel = async (labelId: string, newText: string) => {
+    if (!newText.trim()) return;
+
+    try {
+      const response = await fetch(`/api/labels/update/${labelId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          label_text: newText.trim(),
+        }),
+      });
+
+      if (response.ok) {
+        setLabels(labels.map(label =>
+          label.id === labelId ? { ...label, text: newText.trim() } : label
+        ));
+        setEditingLabelId(null);
+        setEditedLabelText('');
+      }
+    } catch (err) {
+      console.error('Error updating label:', err);
+      setToast({
+        message: 'Failed to update label',
+        type: 'error'
+      });
+    }
+  };
+
+  const handleLabelInputChange = (value: string) => {
+    setNewLabelText(value);
+
+    // Clear existing timer
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    // Set new timer - create label after 800ms of no typing
+    if (value.trim()) {
+      debounceTimerRef.current = setTimeout(() => {
+        createLabel(value);
+      }, 800);
+    }
+  };
+
+  const handleLabelDoubleClick = (label: Label) => {
+    setEditingLabelId(label.id);
+    setEditedLabelText(label.text);
+  };
+
+  const handleEditLabelKeyDown = (e: React.KeyboardEvent, labelId: string) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      updateLabel(labelId, editedLabelText);
+    } else if (e.key === 'Escape') {
+      setEditingLabelId(null);
+      setEditedLabelText('');
+    }
+  };
+
+  const handleEditLabelBlur = (labelId: string) => {
+    if (editedLabelText.trim() && editedLabelText !== labels.find(l => l.id === labelId)?.text) {
+      updateLabel(labelId, editedLabelText);
+    } else {
+      setEditingLabelId(null);
+      setEditedLabelText('');
     }
   };
 
@@ -176,11 +315,14 @@ export default function MomentEdit() {
     }, 3000);
   };
 
-  // Cleanup timer on unmount
+  // Cleanup timers on unmount
   useEffect(() => {
     return () => {
       if (autoSaveTimerRef.current) {
         clearTimeout(autoSaveTimerRef.current);
+      }
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
       }
     };
   }, []);
@@ -240,14 +382,55 @@ export default function MomentEdit() {
         <div className={`mx-auto px-4 sm:px-8 py-4 sm:py-6 transition-all ${
           isFullScreen ? 'max-w-4xl' : 'max-w-7xl'
         }`}>
-          {/* Book and Chapter badges */}
-          <div className="flex items-center gap-2 mb-4">
-            <span className="px-3 py-1 bg-accent/20 text-accent rounded text-sm font-medium">
-              {moment?.book_name || 'Book 1'}
-            </span>
-            <span className="px-3 py-1 bg-accent/20 text-accent rounded text-sm font-medium">
-              {moment?.chapter_name || 'Chapter 1'}
-            </span>
+          {/* Labels */}
+          <div className="flex items-center gap-2 mb-4 flex-wrap">
+            {labels.map((label) => (
+              editingLabelId === label.id ? (
+                <input
+                  key={label.id}
+                  type="text"
+                  value={editedLabelText}
+                  onChange={(e) => setEditedLabelText(e.target.value)}
+                  onKeyDown={(e) => handleEditLabelKeyDown(e, label.id)}
+                  onBlur={() => handleEditLabelBlur(label.id)}
+                  className="px-3 py-1 bg-accent/20 text-accent rounded text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent"
+                  autoFocus
+                />
+              ) : (
+                <span
+                  key={label.id}
+                  onDoubleClick={() => handleLabelDoubleClick(label)}
+                  className="px-3 py-1 bg-accent/20 text-accent rounded text-sm font-medium cursor-pointer hover:bg-accent/30 transition-colors"
+                  title="Double-click to edit"
+                >
+                  {label.text}
+                </span>
+              )
+            ))}
+            {isAddingLabel ? (
+              <input
+                type="text"
+                value={newLabelText}
+                onChange={(e) => handleLabelInputChange(e.target.value)}
+                onBlur={() => {
+                  if (!newLabelText.trim()) {
+                    setIsAddingLabel(false);
+                    setNewLabelText('');
+                  }
+                }}
+                className="px-3 py-1 bg-accent/20 text-accent rounded text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent"
+                placeholder="New label..."
+                autoFocus
+              />
+            ) : (
+              <button
+                onClick={() => setIsAddingLabel(true)}
+                className="p-1.5 rounded text-accent hover:bg-accent/20 transition-colors"
+                title="Add label"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           {/* Title input */}

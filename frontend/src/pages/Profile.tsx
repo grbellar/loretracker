@@ -566,7 +566,7 @@ export default function Profile() {
                   <div className="space-y-6">
                   {/* Description */}
                   <p className="text-sm text-light-text leading-relaxed">
-                    The best way to learn Loretracker is to explore it with a story you love! Generate custom lore for your favorite universe using AI,
+                    The best way to learn Loretracker is to explore it with a story you love! Generate custom lore for your favorite universe using our generative AI,
                     or choose from our pre-made collections. All demo data is tagged and can be easily removed when you're ready to create your own content.
                   </p>
 
@@ -691,7 +691,7 @@ export default function Profile() {
                       <div className="w-full border-t border-card-on-card"></div>
                     </div>
                     <div className="relative flex justify-center text-xs">
-                      <span className="bg-card px-3 py-1 text-light-text">Or choose a pre-made collection</span>
+                      <span className="bg-card px-3 py-1 text-light-text">Or choose a pre-made collection (our founder's favorites)</span>
                     </div>
                   </div>
 
