@@ -96,6 +96,8 @@ After deployment, you'll have:
 
 ## What's Deployed?
 
+**Note**: The repo includes a `.python-version` file that pins Python to 3.12 for psycopg2 compatibility.
+
 ```
 render.yaml configures:
 ├── Frontend (Static Site)

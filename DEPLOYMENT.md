@@ -236,7 +236,7 @@ Dashboard → loretracker-frontend → Logs
 
 **Problem**: psycopg2-binary incompatibility with Python 3.13
 
-**Solution**: Already fixed in `render.yaml` with `runtimeVersion: "3.12"`. Python 3.12 has full psycopg2 support.
+**Solution**: Already fixed with `.python-version` file specifying Python 3.12. Python 3.12 has full psycopg2 support.
 
 ### Frontend Shows 404
 

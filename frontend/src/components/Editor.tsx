@@ -5,7 +5,8 @@ import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import CharacterCount from '@tiptap/extension-character-count';
 import Link from '@tiptap/extension-link';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { entityDetectionService } from '../services/entityDetectionService';
 
 interface EditorProps {
   content?: string;
@@ -22,6 +23,9 @@ export default function Editor({
   onWordCountUpdate,
   onEntityClick
 }: EditorProps) {
+  const entityDetectionTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isApplyingLinksRef = useRef(false);
+
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -50,6 +54,7 @@ export default function Editor({
         const target = event.target as HTMLElement;
         if (target.tagName === 'A') {
           event.preventDefault();
+          event.stopPropagation();
           const href = target.getAttribute('href');
           if (href && onEntityClick) {
             // Parse entity URL format: /entities/:type/:id
@@ -57,9 +62,12 @@ export default function Editor({
             if (match) {
               const [, entityType, entityId] = match;
               onEntityClick(entityId, entityType as any);
+              return true; // Indicate we handled the event
             }
           }
+          return true; // Prevent navigation even if no match
         }
+        return false; // Let other handlers process the click
       },
     },
     onUpdate: ({ editor }) => {
@@ -90,6 +98,92 @@ export default function Editor({
       editor.commands.setContent(content);
     }
   }, [content, editor]);
+
+  // Fetch entities on mount
+  useEffect(() => {
+    entityDetectionService.fetchEntities().catch(err => {
+      console.error('Failed to fetch entities for auto-detection:', err);
+    });
+  }, []);
+
+  // Entity detection with debouncing
+  useEffect(() => {
+    if (!editor) return;
+
+    const detectAndLinkEntities = () => {
+      // Skip if we're currently applying links to avoid recursion
+      if (isApplyingLinksRef.current) return;
+
+      const { state } = editor;
+      const { doc } = state;
+
+      isApplyingLinksRef.current = true;
+
+      // Start a transaction
+      const tr = state.tr;
+      let hasChanges = false;
+
+      // Traverse all text nodes in the document
+      doc.descendants((node, pos) => {
+        if (!node.isText || !node.text) return;
+
+        const text = node.text;
+        const matches = entityDetectionService.detectEntities(text);
+
+        if (matches.length === 0) return;
+
+        // Check each match and add links
+        matches.forEach(match => {
+          const from = pos + match.start;
+          const to = pos + match.end;
+
+          // Check if this range already has a link
+          const marks = node.marks || [];
+          const hasLink = marks.some(mark => mark.type.name === 'link');
+
+          if (!hasLink) {
+            // Add link mark for this entity
+            const linkMark = state.schema.marks.link.create({
+              href: `/entities/${match.entity.type}/${match.entity.id}`,
+              title: match.entity.name,
+            });
+
+            tr.addMark(from, to, linkMark);
+            hasChanges = true;
+          }
+        });
+      });
+
+      // Apply transaction if there were changes
+      if (hasChanges) {
+        editor.view.dispatch(tr);
+      }
+
+      isApplyingLinksRef.current = false;
+    };
+
+    // Set up debounced entity detection
+    const handleUpdate = () => {
+      if (entityDetectionTimerRef.current) {
+        clearTimeout(entityDetectionTimerRef.current);
+      }
+
+      entityDetectionTimerRef.current = setTimeout(() => {
+        detectAndLinkEntities();
+      }, 1000); // Detect entities 1 second after typing stops
+    };
+
+    // Listen to editor updates
+    editor.on('update', handleUpdate);
+
+    // Cleanup
+    return () => {
+      editor.off('update', handleUpdate);
+      if (entityDetectionTimerRef.current) {
+        clearTimeout(entityDetectionTimerRef.current);
+      }
+    };
+  }, [editor]);
 
   return (
     <div className="w-full">
