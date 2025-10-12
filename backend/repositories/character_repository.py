@@ -23,18 +23,22 @@ class CharacterRepository:
 
     def find_all_by_user(self, user_id: str) -> List[Dict[str, Any]]:
         """
-        Get all characters for a specific user
+        Get all characters for a specific user with moment counts
 
         Args:
             user_id: UUID of the user
 
         Returns:
-            List of character dictionaries
+            List of character dictionaries with moments_count
         """
         query = """
         MATCH (c:Character {user_id: $user_id})
+        OPTIONAL MATCH (m:Moment {user_id: $user_id})
+        WHERE m.content CONTAINS c.name
+        WITH c, count(DISTINCT m) as moments_count
         RETURN c.id as id, c.name as name, c.description as description,
-               c.created_at as created_at, c.updated_at as updated_at
+               c.created_at as created_at, c.updated_at as updated_at,
+               moments_count
         ORDER BY c.created_at DESC
         """
         return self.db.execute_query(query, {'user_id': user_id})

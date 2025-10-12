@@ -56,6 +56,16 @@ export default function EntityListCard({
   const config = typeConfig[type];
   const Icon = config.icon;
 
+  // Helper function to strip HTML tags
+  const stripHtml = (html: string): string => {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    return tmp.textContent || tmp.innerText || '';
+  };
+
+  // Clean the description
+  const cleanDescription = stripHtml(description);
+
   if (viewMode === 'grid') {
     return (
       <div
@@ -79,7 +89,7 @@ export default function EntityListCard({
 
         {/* Description */}
         <p className="text-sm text-light-text leading-relaxed mb-4 flex-1 line-clamp-3">
-          {description}
+          {cleanDescription}
         </p>
 
         {/* Stats */}
@@ -121,7 +131,7 @@ export default function EntityListCard({
 
         {/* Description */}
         <p className="text-sm text-light-text leading-relaxed mb-4 line-clamp-4">
-          {description}
+          {cleanDescription}
         </p>
 
         {/* Stats */}

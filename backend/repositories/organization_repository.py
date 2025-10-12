@@ -24,19 +24,22 @@ class OrganizationRepository:
 
     def find_all_by_user(self, user_id: str) -> List[Dict[str, Any]]:
         """
-        Get all organizations for a specific user
+        Get all organizations for a specific user with moment counts
 
         Args:
             user_id: UUID of the user
 
         Returns:
-            List of organization dictionaries
+            List of organization dictionaries with moments_count
         """
         query = """
         MATCH (o:Organization {user_id: $user_id})
+        OPTIONAL MATCH (m:Moment {user_id: $user_id})
+        WHERE m.content CONTAINS o.name
+        WITH o, count(DISTINCT m) as moments_count
         RETURN o.id as id, o.name as name, o.description as description,
                o.attributes as attributes, o.created_at as created_at,
-               o.updated_at as updated_at
+               o.updated_at as updated_at, moments_count
         ORDER BY o.created_at DESC
         """
         results = self.db.execute_query(query, {'user_id': user_id})

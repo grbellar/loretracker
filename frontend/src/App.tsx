@@ -1,9 +1,11 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import { Menu } from 'lucide-react'
 import Sidebar from './components/Sidebar'
 import NewEntityModal from './components/NewEntityModal'
 import Toast from './components/Toast'
+import ProtectedRoute from './components/ProtectedRoute'
+import { AuthProvider, useAuth } from './contexts/AuthContext'
 import Entity from './pages/Entity'
 import EntityDetail from './pages/EntityDetail'
 import Dashboard from './pages/Dashboard'
@@ -24,7 +26,7 @@ function AppLayout() {
   const [showNewEntityModal, setShowNewEntityModal] = useState(false)
   const [toast, setToast] = useState<ToastState | null>(null)
   const location = useLocation()
-  const navigate = useNavigate()
+  const { logout } = useAuth()
 
   // Don't show sidebar on auth pages
   const isAuthPage = location.pathname === '/login' || location.pathname === '/signup'
@@ -60,28 +62,13 @@ function AppLayout() {
 
   const handleLogout = async () => {
     try {
-      const response = await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'include',
+      await logout()
+
+      // Show success toast
+      setToast({
+        message: 'You have been logged out.',
+        type: 'success'
       })
-
-      if (response.ok) {
-        // Show success toast
-        setToast({
-          message: 'You have been logged out.',
-          type: 'success'
-        })
-
-        // Redirect to login after a short delay
-        setTimeout(() => {
-          navigate('/login')
-        }, 800)
-      } else {
-        setToast({
-          message: 'Failed to logout. Please try again.',
-          type: 'error'
-        })
-      }
     } catch (err) {
       console.error('Logout error:', err)
       setToast({
@@ -126,18 +113,18 @@ function AppLayout() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/timeline" element={<Timeline />} />
-        <Route path="/write" element={<MomentEdit />} />
-        <Route path="/characters" element={<Entity />} />
-        <Route path="/characters/:id" element={<EntityDetail />} />
-        <Route path="/locations" element={<Entity />} />
-        <Route path="/locations/:id" element={<EntityDetail />} />
-        <Route path="/items" element={<Entity />} />
-        <Route path="/items/:id" element={<EntityDetail />} />
-        <Route path="/organizations" element={<Entity />} />
-        <Route path="/organizations/:id" element={<EntityDetail />} />
+        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/timeline" element={<ProtectedRoute><Timeline /></ProtectedRoute>} />
+        <Route path="/write" element={<ProtectedRoute><MomentEdit /></ProtectedRoute>} />
+        <Route path="/characters" element={<ProtectedRoute><Entity /></ProtectedRoute>} />
+        <Route path="/characters/:id" element={<ProtectedRoute><EntityDetail /></ProtectedRoute>} />
+        <Route path="/locations" element={<ProtectedRoute><Entity /></ProtectedRoute>} />
+        <Route path="/locations/:id" element={<ProtectedRoute><EntityDetail /></ProtectedRoute>} />
+        <Route path="/items" element={<ProtectedRoute><Entity /></ProtectedRoute>} />
+        <Route path="/items/:id" element={<ProtectedRoute><EntityDetail /></ProtectedRoute>} />
+        <Route path="/organizations" element={<ProtectedRoute><Entity /></ProtectedRoute>} />
+        <Route path="/organizations/:id" element={<ProtectedRoute><EntityDetail /></ProtectedRoute>} />
       </Routes>
 
       {/* New Entity Modal */}
@@ -162,7 +149,9 @@ function AppLayout() {
 function App() {
   return (
     <Router>
-      <AppLayout />
+      <AuthProvider>
+        <AppLayout />
+      </AuthProvider>
     </Router>
   )
 }

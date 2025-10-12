@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Search, BookOpen, Filter, Plus, ChevronDown, ChevronUp, BookOpenCheck } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import MomentCard from '../components/MomentCard';
 
 interface Moment {
@@ -30,6 +31,7 @@ interface Book {
 }
 
 export default function Timeline() {
+  const navigate = useNavigate();
   const [moments, setMoments] = useState<Moment[]>([]);
   const [books, setBooks] = useState<Book[]>([]);
   const [totalBooks, setTotalBooks] = useState(0);
@@ -37,6 +39,7 @@ export default function Timeline() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMomentId, setSelectedMomentId] = useState<string | null>(null);
+  const [isCreatingMoment, setIsCreatingMoment] = useState(false);
 
   useEffect(() => {
     fetchTimelineData();
@@ -122,6 +125,37 @@ export default function Timeline() {
     moment.content.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const handleCreateMoment = async () => {
+    try {
+      setIsCreatingMoment(true);
+
+      // Create a new moment with minimal data
+      const response = await fetch('/api/moments/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({}), // Empty body - backend will use defaults
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create moment');
+      }
+
+      const data = await response.json();
+      const newMoment = data.moment;
+
+      // Navigate to the write page with the new moment ID
+      navigate(`/write?moment=${newMoment.id}`);
+    } catch (error) {
+      console.error('Error creating moment:', error);
+      alert('Failed to create moment. Please try again.');
+    } finally {
+      setIsCreatingMoment(false);
+    }
+  };
+
   return (
     <div className="flex-1 bg-background min-h-screen pt-[57px] lg:pt-0">
       {/* Header */}
@@ -170,9 +204,22 @@ export default function Timeline() {
                   <Filter className="w-4 h-4" />
                   <span className="text-sm hidden sm:inline">Filter</span>
                 </button>
-                <button className="flex items-center gap-2 px-4 py-2 bg-accent text-white-text rounded-lg text-sm font-medium hover:brightness-110 transition-all">
-                  <Plus className="w-4 h-4" />
-                  <span className="hidden sm:inline">Create</span>
+                <button
+                  onClick={handleCreateMoment}
+                  disabled={isCreatingMoment}
+                  className="flex items-center gap-2 px-4 py-2 bg-accent text-white-text rounded-lg text-sm font-medium hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isCreatingMoment ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span className="hidden sm:inline">Creating...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-4 h-4" />
+                      <span className="hidden sm:inline">Create</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>
@@ -198,7 +245,7 @@ export default function Timeline() {
                   {filteredMoments.map((moment) => (
                     <div key={moment.id} className="relative pl-12">
                       {/* Timeline dot */}
-                      <div className={`absolute left-0 top-4 w-9 h-9 rounded-full flex items-center justify-center z-10 ${
+                      <div className={`absolute left-0 top-4 w-9 h-9 rounded-full flex items-center justify-center z-0 ${
                         selectedMomentId === moment.id
                           ? 'bg-accent'
                           : 'bg-card-on-card border-background'

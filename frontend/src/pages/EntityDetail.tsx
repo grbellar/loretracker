@@ -546,7 +546,8 @@ export default function EntityDetail() {
       {/* Header */}
       <div className="bg-background sticky top-[57px] lg:top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-4 sm:py-6">
-          <div className="mb-4 sm:mb-6">
+          {/* Breadcrumb - Desktop only */}
+          <div className="hidden lg:block mb-4 sm:mb-6">
             <Breadcrumb
               items={[
                 { label: `Back to ${config.pluralLabel}`, href: config.listPath }
@@ -661,6 +662,7 @@ export default function EntityDetail() {
               <Editor
                 content={editedDescription}
                 onUpdate={handleDescriptionChange}
+                enableEntityDetection={false}
               />
             </div>
 

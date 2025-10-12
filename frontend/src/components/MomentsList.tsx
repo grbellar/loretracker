@@ -97,7 +97,7 @@ export default function MomentsList({ moments, entityName }: MomentsListProps) {
           </p>
         </div>
       ) : (
-        /* Scrollable Moments */
+        /* Scrollable Moments with Timeline */
         <div
           ref={scrollContainerRef}
           className="max-h-[60vh] lg:max-h-[calc(100vh-300px)] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-card-on-card scrollbar-track-transparent hover:scrollbar-thumb-foreground"
@@ -105,34 +105,54 @@ export default function MomentsList({ moments, entityName }: MomentsListProps) {
             scrollBehavior: 'smooth'
           }}
         >
-          <div className="space-y-0">
-            {displayedMoments.map((moment) => (
-              <div
-                key={moment.id}
-                onClick={() => setExpandedId(expandedId === moment.id ? null : moment.id)}
-              >
-                <MomentCard
-                  id={moment.id}
-                  book="Book 1"
-                  chapter="Chapter 1"
-                  moment={moment.title}
-                  content={moment.content || moment.preview || moment.summary || 'No content available'}
-                  isExpanded={expandedId === moment.id}
-                />
-              </div>
-            ))}
+          <div className="relative">
+            {/* Vertical timeline line */}
+            <div className="absolute left-[17px] top-0 bottom-0 w-1 bg-card-on-card" />
 
-            {/* Loading indicator / Intersection observer target */}
-            {displayedMoments.length < moments.length && (
-              <div ref={observerTarget} className="py-4 text-center">
-                {loading && (
-                  <div className="flex items-center justify-center gap-2 text-light-text text-sm">
-                    <div className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
-                    Loading more moments...
+            {/* Timeline items */}
+            <div className="space-y-0">
+              {displayedMoments.map((moment) => (
+                <div key={moment.id} className="relative pl-12">
+                  {/* Timeline dot */}
+                  <div className={`absolute left-0 top-4 w-9 h-9 rounded-full flex items-center justify-center z-10 ${
+                    expandedId === moment.id
+                      ? 'bg-accent'
+                      : 'bg-card-on-card border-background'
+                  }`}>
+                    <div className={`w-3 h-3 rounded-full ${
+                      expandedId === moment.id ? 'bg-white' : 'bg-accent'
+                    }`} />
                   </div>
-                )}
-              </div>
-            )}
+
+                  {/* Moment card */}
+                  <div
+                    onClick={() => setExpandedId(expandedId === moment.id ? null : moment.id)}
+                    className="cursor-pointer"
+                  >
+                    <MomentCard
+                      id={moment.id}
+                      book="Book 1"
+                      chapter="Chapter 1"
+                      moment={moment.title}
+                      content={moment.content || moment.preview || moment.summary || 'No content available'}
+                      isExpanded={expandedId === moment.id}
+                    />
+                  </div>
+                </div>
+              ))}
+
+              {/* Loading indicator / Intersection observer target */}
+              {displayedMoments.length < moments.length && (
+                <div ref={observerTarget} className="py-4 text-center pl-12">
+                  {loading && (
+                    <div className="flex items-center justify-center gap-2 text-light-text text-sm">
+                      <div className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+                      Loading more moments...
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

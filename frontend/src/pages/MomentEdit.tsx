@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Maximize2, Minimize2, Plus } from 'lucide-react';
+import { Maximize2, Minimize2, Plus, Sparkles } from 'lucide-react';
 import Editor from '../components/Editor';
 import EntityQuickLook from '../components/EntityQuickLook';
 import Toast from '../components/Toast';
+import { entityDetectionService } from '../services/entityDetectionService';
 
 interface Moment {
   id: string;
@@ -40,6 +41,11 @@ export default function MomentEdit() {
   const [isFullScreen, setIsFullScreen] = useState(true);
   const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);
   const [selectedEntityType, setSelectedEntityType] = useState<'character' | 'location' | 'item' | 'organization' | null>(null);
+  const [enableEntityDetection, setEnableEntityDetection] = useState(() => {
+    // Load from localStorage, default to true
+    const saved = localStorage.getItem('enableEntityDetection');
+    return saved !== null ? saved === 'true' : true;
+  });
 
   // Label management state
   const [labels, setLabels] = useState<Label[]>([]);
@@ -58,6 +64,13 @@ export default function MomentEdit() {
       setCurrentTime(Date.now());
     }, 10000);
     return () => clearInterval(interval);
+  }, []);
+
+  // Fetch entities immediately on page load for instant entity detection
+  useEffect(() => {
+    entityDetectionService.fetchEntities().catch(err => {
+      console.error('Failed to pre-load entities for detection:', err);
+    });
   }, []);
 
   // Fetch moment data if editing
@@ -367,6 +380,12 @@ export default function MomentEdit() {
     setSelectedEntityType(null);
   };
 
+  const toggleEntityDetection = () => {
+    const newValue = !enableEntityDetection;
+    setEnableEntityDetection(newValue);
+    localStorage.setItem('enableEntityDetection', String(newValue));
+  };
+
   if (loading) {
     return (
       <div className="flex-1 bg-background min-h-screen flex items-center justify-center">
@@ -378,90 +397,129 @@ export default function MomentEdit() {
   return (
     <div className="flex-1 bg-background min-h-screen">
       {/* Header */}
-      <div className="bg-background sticky top-0 z-10 border-b border-card-on-card">
+      <div className="bg-background sticky top-0 z-10">
         <div className={`mx-auto px-4 sm:px-8 py-4 sm:py-6 transition-all ${
           isFullScreen ? 'max-w-4xl' : 'max-w-7xl'
         }`}>
-          {/* Labels */}
-          <div className="flex items-center gap-2 mb-4 flex-wrap">
-            {labels.map((label) => (
-              editingLabelId === label.id ? (
-                <input
-                  key={label.id}
-                  type="text"
-                  value={editedLabelText}
-                  onChange={(e) => setEditedLabelText(e.target.value)}
-                  onKeyDown={(e) => handleEditLabelKeyDown(e, label.id)}
-                  onBlur={() => handleEditLabelBlur(label.id)}
-                  className="px-3 py-1 bg-accent/20 text-accent rounded text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent"
-                  autoFocus
-                />
-              ) : (
-                <span
-                  key={label.id}
-                  onDoubleClick={() => handleLabelDoubleClick(label)}
-                  className="px-3 py-1 bg-accent/20 text-accent rounded text-sm font-medium cursor-pointer hover:bg-accent/30 transition-colors"
-                  title="Double-click to edit"
-                >
-                  {label.text}
-                </span>
-              )
-            ))}
-            {isAddingLabel ? (
+          <div>
+            {/* Category badges row */}
+            <div className="flex items-center gap-2 mb-4 flex-wrap">
+              {/* Static category badges - placeholder for now */}
+              <span className="px-2 py-1 bg-accent/20 text-accent rounded text-xs font-medium">
+                Book 1
+              </span>
+              <span className="px-2 py-1 bg-accent/20 text-accent rounded text-xs font-medium">
+                Chapter 1
+              </span>
+              <span className="px-2 py-1 bg-accent/20 text-accent rounded text-xs font-medium">
+                {title || 'Untitled Moment'}
+              </span>
+            </div>
+
+            {/* Tabs row */}
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* Dynamic label badges */}
+                {labels.map((label) => (
+                  editingLabelId === label.id ? (
+                    <input
+                      key={label.id}
+                      type="text"
+                      value={editedLabelText}
+                      onChange={(e) => setEditedLabelText(e.target.value)}
+                      onKeyDown={(e) => handleEditLabelKeyDown(e, label.id)}
+                      onBlur={() => handleEditLabelBlur(label.id)}
+                      className="px-3 py-1 rounded-md text-sm font-medium bg-card-on-card text-accent border border-accent focus:outline-none"
+                      autoFocus
+                    />
+                  ) : (
+                    <button
+                      key={label.id}
+                      onDoubleClick={() => handleLabelDoubleClick(label)}
+                      className="px-3 py-1 rounded-md text-sm font-medium bg-card-on-card text-accent hover:bg-foreground transition-colors"
+                      title="Double-click to edit"
+                    >
+                      {label.text}
+                    </button>
+                  )
+                ))}
+
+                {/* Add label input or button */}
+                {isAddingLabel ? (
+                  <input
+                    type="text"
+                    value={newLabelText}
+                    onChange={(e) => handleLabelInputChange(e.target.value)}
+                    onBlur={() => {
+                      // Cancel if empty
+                      if (!newLabelText.trim()) {
+                        setIsAddingLabel(false);
+                        setNewLabelText('');
+                      }
+                    }}
+                    className="w-24 px-3 py-1 rounded-md text-sm font-medium bg-card-on-card text-accent border border-accent focus:outline-none"
+                    placeholder="Label..."
+                    autoFocus
+                  />
+                ) : (
+                  <button
+                    onClick={() => setIsAddingLabel(true)}
+                    className="w-6 h-6 flex items-center justify-center rounded-md text-sm font-medium bg-card-on-card text-accent hover:bg-foreground transition-colors"
+                    title="Add label"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Title input */}
+            <div className="flex items-center justify-between gap-4 mb-4">
               <input
                 type="text"
-                value={newLabelText}
-                onChange={(e) => handleLabelInputChange(e.target.value)}
-                onBlur={() => {
-                  if (!newLabelText.trim()) {
-                    setIsAddingLabel(false);
-                    setNewLabelText('');
-                  }
-                }}
-                className="px-3 py-1 bg-accent/20 text-accent rounded text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent"
-                placeholder="New label..."
-                autoFocus
+                value={title}
+                onChange={(e) => handleTitleChange(e.target.value)}
+                className="text-3xl sm:text-4xl font-bold text-white-text w-full bg-transparent border-none focus:outline-none focus:bg-card/30 rounded-lg px-2 py-1 -ml-2 transition-colors"
+                placeholder="Untitled Moment"
               />
-            ) : (
-              <button
-                onClick={() => setIsAddingLabel(true)}
-                className="p-1.5 rounded text-accent hover:bg-accent/20 transition-colors"
-                title="Add label"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {isSaving && (
+                  <div className="text-sm text-accent flex-shrink-0 animate-pulse">
+                    Saving...
+                  </div>
+                )}
+                <button
+                  onClick={toggleEntityDetection}
+                  className={`p-2 rounded-lg transition-colors ${
+                    enableEntityDetection
+                      ? 'text-accent hover:text-accent/80 hover:bg-accent/10'
+                      : 'text-light-text hover:text-white-text hover:bg-card'
+                  }`}
+                  title={enableEntityDetection ? "Entity auto-linking enabled (click to disable)" : "Entity auto-linking disabled (click to enable)"}
+                >
+                  <Sparkles className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={() => setIsFullScreen(!isFullScreen)}
+                  className="p-2 rounded-lg text-light-text hover:text-white-text hover:bg-card transition-colors"
+                  title={isFullScreen ? "Show entity sidebar" : "Hide entity sidebar"}
+                >
+                  {isFullScreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
+                </button>
+              </div>
+            </div>
 
-          {/* Title input */}
-          <div className="flex items-center justify-between gap-4 mb-4">
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => handleTitleChange(e.target.value)}
-              className="text-3xl sm:text-4xl font-bold text-white-text w-full bg-transparent border-none focus:outline-none focus:bg-card/30 rounded-lg px-2 py-1 -ml-2 transition-colors"
-              placeholder="Untitled Moment"
-            />
-            <button
-              onClick={() => setIsFullScreen(!isFullScreen)}
-              className="p-2 rounded-lg text-light-text hover:text-white-text hover:bg-card transition-colors flex-shrink-0"
-              title={isFullScreen ? "Show entity sidebar" : "Hide entity sidebar"}
-            >
-              {isFullScreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
-            </button>
-          </div>
-
-          {/* Metadata */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-light-text">
-            <span className="px-3 py-1 rounded-md bg-card-on-card">
-              Last Updated: {moment?.updated_at ? formatDate(moment.updated_at) : 'Never'}
-            </span>
-            {isSaving && (
-              <span className="text-accent animate-pulse">Saving...</span>
-            )}
-            <span>{characterCount.toLocaleString()} Characters</span>
-            <span>{wordCount} Words</span>
-            <span>{calculateReadTime()}</span>
+            {/* Metadata */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-light-text mb-4">
+              <span className="px-3 py-1 rounded-md bg-card-on-card">
+                Last Updated: {moment?.updated_at ? formatDate(moment.updated_at) : 'Never'}
+              </span>
+              <div className="flex items-center gap-4">
+                <span>{characterCount.toLocaleString()} Characters</span>
+                <span>{wordCount} Words</span>
+                <span>{calculateReadTime()}</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -483,6 +541,7 @@ export default function MomentEdit() {
               onCharacterCountUpdate={setCharacterCount}
               onWordCountUpdate={setWordCount}
               onEntityClick={handleEntityClick}
+              enableEntityDetection={enableEntityDetection}
             />
           </div>
 

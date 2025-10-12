@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 interface BreadcrumbProps {
@@ -24,7 +24,7 @@ export default function Breadcrumb({ items }: BreadcrumbProps) {
           onClick={() => handleClick(item.href)}
           className="flex items-center gap-2 text-light-text hover:text-white-text transition-colors"
         >
-          <ChevronLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4" />
           {item.label}
         </button>
       ))}

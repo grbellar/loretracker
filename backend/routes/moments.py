@@ -62,25 +62,19 @@ def create_moment():
 
     Expected JSON body:
     {
-        "title": "string",
+        "title": "string" (optional, defaults to "Untitled Moment"),
         "summary": "string" (optional),
         "content": "string" (optional),
         "timestamp": "string" (optional, in-world time)
     }
     """
     try:
-        data = request.get_json()
+        data = request.get_json() or {}
 
-        if not data:
-            return jsonify({'error': 'No data provided'}), 400
-
-        title = data.get('title', '').strip()
+        title = data.get('title', '').strip() or 'Untitled Moment'
         summary = data.get('summary', '').strip() or None
         content = data.get('content', '').strip() or None
         timestamp = data.get('timestamp', '').strip() or None
-
-        if not title:
-            return jsonify({'error': 'Moment title is required'}), 400
 
         # Validate summary length if provided
         if summary and len(summary) > 500:

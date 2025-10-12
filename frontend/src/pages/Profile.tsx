@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { User, Mail, Calendar, Save, Moon, Sun, FileText, Book, Trash2, Loader2, Sparkles } from 'lucide-react';
+import { User, Mail, Calendar, Save, Moon, Sun, FileText, Book, Trash2, Loader2, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface UserData {
   id: string;
@@ -49,6 +49,7 @@ export default function Profile() {
 
   // Preferences state
   const [theme, setTheme] = useState<Theme>('dark');
+  const [universeName, setUniverseName] = useState<string>('Story');
   const [momentNaming, setMomentNaming] = useState<string>('Moment');
 
   // Demo data state
@@ -64,10 +65,26 @@ export default function Profile() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
 
+  // Collapsible state for pre-made collections
+  const [isCollectionsExpanded, setIsCollectionsExpanded] = useState(false);
+
   useEffect(() => {
     fetchUserData();
     fetchDemoDataInfo();
     fetchCollections();
+
+    // Load preferences from localStorage
+    const savedPreferences = localStorage.getItem('loretracker_preferences');
+    if (savedPreferences) {
+      try {
+        const prefs = JSON.parse(savedPreferences);
+        if (prefs.theme) setTheme(prefs.theme);
+        if (prefs.universeName) setUniverseName(prefs.universeName);
+        if (prefs.momentNaming) setMomentNaming(prefs.momentNaming);
+      } catch (err) {
+        console.error('Failed to load preferences:', err);
+      }
+    }
   }, []);
 
   const fetchUserData = async () => {
@@ -464,44 +481,49 @@ export default function Profile() {
         <div className="mt-6 bg-card rounded-2xl border border-card-on-card overflow-hidden">
           <div className="p-6 sm:p-8 space-y-6">
             <div>
-              <h3 className="text-lg font-semibold text-white-text mb-4 flex items-center gap-2">
-                <FileText className="w-5 h-5" />
-                Preferences
-              </h3>
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-semibold text-white-text flex items-center gap-2">
+                  <FileText className="w-5 h-5" />
+                  Preferences
+                </h3>
+
+                {/* Theme Toggle */}
+                <div className="flex items-center gap-3">
+                  <Moon className={`w-4 h-4 ${theme === 'dark' ? 'text-accent' : 'text-light-text'}`} />
+                  <button
+                    onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                    className={`relative w-12 h-6 rounded-full transition-colors ${
+                      theme === 'dark' ? 'bg-accent' : 'bg-card-on-card'
+                    }`}
+                    aria-label="Toggle theme"
+                  >
+                    <div
+                      className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${
+                        theme === 'light' ? 'translate-x-6' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                  <Sun className={`w-4 h-4 ${theme === 'light' ? 'text-accent' : 'text-light-text'}`} />
+                </div>
+              </div>
 
               <div className="space-y-6">
-                {/* Theme Preference */}
+                {/* Universe Name */}
                 <div>
-                  <label className="block text-sm font-medium text-light-text mb-3">
-                    Theme
+                  <label className="block text-sm font-medium text-light-text mb-2">
+                    Universe Name
                   </label>
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => setTheme('dark')}
-                      className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 transition-all ${
-                        theme === 'dark'
-                          ? 'bg-accent/10 border-accent text-white-text'
-                          : 'bg-background border-card-on-card text-light-text hover:border-accent/50'
-                      }`}
-                    >
-                      <Moon className="w-5 h-5" />
-                      <span className="font-medium">Dark</span>
-                    </button>
-                    <button
-                      onClick={() => setTheme('light')}
-                      className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 transition-all ${
-                        theme === 'light'
-                          ? 'bg-accent/10 border-accent text-white-text'
-                          : 'bg-background border-card-on-card text-light-text hover:border-accent/50'
-                      }`}
-                    >
-                      <Sun className="w-5 h-5" />
-                      <span className="font-medium">Light</span>
-                    </button>
-                  </div>
-                  <p className="text-xs text-light-text mt-2 italic">
-                    Light mode coming soon!
+                  <p className="text-xs text-light-text mb-3 leading-relaxed">
+                    Give your story universe a name! This will appear throughout the app.
                   </p>
+                  <input
+                    type="text"
+                    value={universeName}
+                    onChange={(e) => setUniverseName(e.target.value)}
+                    placeholder="My"
+                    maxLength={30}
+                    className="w-full px-4 py-3 bg-background border-2 border-card-on-card rounded-lg text-white-text placeholder:text-light-text focus:outline-none focus:border-accent transition-colors"
+                  />
                 </div>
 
                 {/* Moment Naming Preference */}
@@ -509,6 +531,9 @@ export default function Profile() {
                   <label className="block text-sm font-medium text-light-text mb-2">
                     Name your moments
                   </label>
+                  <p className="text-xs text-light-text mb-3 leading-relaxed">
+                    Name your groupings of moments. Moments are just points in time in your universe. A group of moments might be a "Chapter", "Scene", "Episode", etc...<br/>
+                  </p>
                   <input
                     type="text"
                     value={momentNaming}
@@ -517,19 +542,7 @@ export default function Profile() {
                     maxLength={20}
                     className="w-full px-4 py-3 bg-background border-2 border-card-on-card rounded-lg text-white-text placeholder:text-light-text focus:outline-none focus:border-accent transition-colors"
                   />
-                  <p className="text-xs text-light-text mb-3 leading-relaxed">
-                    Moments are just groupings of time in your universe. This could be "Chapter", "Scene", "Episode", etc...<br/>
-                    Customize how you want to refer to them throughout the app!
-                  </p>
-                  {momentNaming && (
-                    <div className="mt-3 p-3 bg-accent/5 rounded-lg border border-accent/30">
-                      <p className="text-sm text-light-text">
-                        Preview: <span className="text-white-text font-medium">
-                          Create a new {momentNaming.toLowerCase()}
-                        </span>
-                      </p>
-                    </div>
-                  )}
+                  
                 </div>
               </div>
             </div>
@@ -538,7 +551,18 @@ export default function Profile() {
             <div className="pt-4 border-t border-card-on-card">
               <button
                 onClick={() => {
-                  // Simulate save
+                  // Save preferences to localStorage
+                  localStorage.setItem('loretracker_preferences', JSON.stringify({
+                    theme,
+                    universeName,
+                    momentNaming
+                  }));
+
+                  // Trigger a custom event so other components can react
+                  window.dispatchEvent(new CustomEvent('preferencesUpdated', {
+                    detail: { universeName, momentNaming, theme }
+                  }));
+
                   setSaveSuccess(true);
                   setTimeout(() => setSaveSuccess(false), 3000);
                 }}
@@ -566,8 +590,7 @@ export default function Profile() {
                   <div className="space-y-6">
                   {/* Description */}
                   <p className="text-sm text-light-text leading-relaxed">
-                    The best way to learn Loretracker is to explore it with a story you love! Generate custom lore for your favorite universe using our generative AI,
-                    or choose from our pre-made collections. All demo data is tagged and can be easily removed when you're ready to create your own content.
+                    The best way to learn Loretracker is to explore it with a story you love! Generate lore from your favorite universe using our generative AI. All demo data is tagged and can be easily removed when you're ready to create your own content.
                   </p>
 
                   {/* AI Generation Section */}
@@ -584,7 +607,7 @@ export default function Profile() {
                         <textarea
                           value={storyDescription}
                           onChange={(e) => setStoryDescription(e.target.value)}
-                          placeholder="Example: Harry Potter, Game of Thrones, Star Trek, your original story..."
+                          placeholder="Example: Harry Potter, Game of Thrones, Star Trek, your favorite story..."
                           disabled={isGenerating}
                           className="w-full px-4 py-3 bg-background border border-card-on-card rounded-lg text-white-text placeholder:text-light-text focus:outline-none focus:border-accent transition-colors disabled:opacity-50 resize-none"
                           rows={3}
@@ -691,92 +714,111 @@ export default function Profile() {
                       <div className="w-full border-t border-card-on-card"></div>
                     </div>
                     <div className="relative flex justify-center text-xs">
-                      <span className="bg-card px-3 py-1 text-light-text">Or choose a pre-made collection (our founder's favorites)</span>
+                      <span className="bg-card px-3 py-1 text-light-text">Or choose a pre-made collection</span>
                     </div>
                   </div>
 
-                  {/* Pre-made Collections Section */}
+                  {/* Pre-made Collections Section - Collapsible */}
                   {collections.length > 0 && (
                     <div className="space-y-4">
-                      <h4 className="text-sm font-semibold text-white-text flex items-center gap-2">
-                        <Book className="w-4 h-4" />
-                        Pre-made Collections
-                      </h4>
-
-                      <div className="space-y-3">
-                        {collections.map((collection) => (
-                          <button
-                            key={collection.id}
-                            onClick={() => setSelectedCollection(collection.id)}
-                            className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
-                              selectedCollection === collection.id
-                                ? 'bg-accent/10 border-accent'
-                                : 'bg-background border-card-on-card hover:border-accent/50'
-                            }`}
-                          >
-                            <div className="flex items-start gap-3">
-                              {/* Radio Button Indicator */}
-                              <div className="flex-shrink-0 mt-0.5">
-                                <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
-                                  selectedCollection === collection.id
-                                    ? 'border-accent'
-                                    : 'border-light-text'
-                                }`}>
-                                  {selectedCollection === collection.id && (
-                                    <div className="w-3 h-3 rounded-full bg-accent"></div>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Collection Info */}
-                              <div className="flex-1">
-                                <h4 className="text-sm font-semibold text-white-text mb-1">
-                                  {collection.name}
-                                </h4>
-                                <p className="text-xs text-light-text mb-2">
-                                  {collection.description}
-                                </p>
-                                <div className="flex flex-wrap gap-2 text-xs">
-                                  <span className="bg-card px-2 py-1 rounded text-light-text">
-                                    {collection.entity_counts.characters} Characters
-                                  </span>
-                                  <span className="bg-card px-2 py-1 rounded text-light-text">
-                                    {collection.entity_counts.locations} Locations
-                                  </span>
-                                  <span className="bg-card px-2 py-1 rounded text-light-text">
-                                    {collection.entity_counts.items} Items
-                                  </span>
-                                  <span className="bg-card px-2 py-1 rounded text-light-text">
-                                    {collection.entity_counts.organizations} Organizations
-                                  </span>
-                                  <span className="bg-card px-2 py-1 rounded text-light-text">
-                                    {collection.entity_counts.moments} Moments
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-
-                      {/* Load Collection Button */}
+                      {/* Collapsible Header */}
                       <button
-                        onClick={() => selectedCollection && handleLoadDemoData(selectedCollection)}
-                        disabled={loadingDemo || !selectedCollection}
-                        className="w-full px-6 py-3 bg-accent text-white-text rounded-lg font-medium flex items-center justify-center gap-2 hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
+                        onClick={() => setIsCollectionsExpanded(!isCollectionsExpanded)}
+                        className="w-full flex items-center justify-between p-3 bg-background border border-card-on-card rounded-lg hover:border-accent/50 transition-colors"
                       >
-                        {loadingDemo ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            Loading Data...
-                          </>
+                        <div className="flex items-center gap-2">
+                          <Book className="w-4 h-4 text-accent" />
+                          <h4 className="text-sm font-semibold text-white-text">
+                            Pre-made Collections
+                          </h4>
+                          <span className="text-xs text-light-text">(our founder&apos;s favorites)</span>
+                        </div>
+                        {isCollectionsExpanded ? (
+                          <ChevronUp className="w-5 h-5 text-light-text" />
                         ) : (
-                          <>
-                            <Book className="w-4 h-4" />
-                            Load Selected Collection
-                          </>
+                          <ChevronDown className="w-5 h-5 text-light-text" />
                         )}
                       </button>
+
+                      {/* Collapsible Content */}
+                      {isCollectionsExpanded && (
+                        <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
+                          <div className="space-y-3">
+                            {collections.map((collection) => (
+                              <button
+                                key={collection.id}
+                                onClick={() => setSelectedCollection(collection.id)}
+                                className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
+                                  selectedCollection === collection.id
+                                    ? 'bg-accent/10 border-accent'
+                                    : 'bg-background border-card-on-card hover:border-accent/50'
+                                }`}
+                              >
+                                <div className="flex items-start gap-3">
+                                  {/* Radio Button Indicator */}
+                                  <div className="flex-shrink-0 mt-0.5">
+                                    <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
+                                      selectedCollection === collection.id
+                                        ? 'border-accent'
+                                        : 'border-light-text'
+                                    }`}>
+                                      {selectedCollection === collection.id && (
+                                        <div className="w-3 h-3 rounded-full bg-accent"></div>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {/* Collection Info */}
+                                  <div className="flex-1">
+                                    <h4 className="text-sm font-semibold text-white-text mb-1">
+                                      {collection.name}
+                                    </h4>
+                                    <p className="text-xs text-light-text mb-2">
+                                      {collection.description}
+                                    </p>
+                                    <div className="flex flex-wrap gap-2 text-xs">
+                                      <span className="bg-card px-2 py-1 rounded text-light-text">
+                                        {collection.entity_counts.characters} Characters
+                                      </span>
+                                      <span className="bg-card px-2 py-1 rounded text-light-text">
+                                        {collection.entity_counts.locations} Locations
+                                      </span>
+                                      <span className="bg-card px-2 py-1 rounded text-light-text">
+                                        {collection.entity_counts.items} Items
+                                      </span>
+                                      <span className="bg-card px-2 py-1 rounded text-light-text">
+                                        {collection.entity_counts.organizations} Organizations
+                                      </span>
+                                      <span className="bg-card px-2 py-1 rounded text-light-text">
+                                        {collection.entity_counts.moments} Moments
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+
+                          {/* Load Collection Button */}
+                          <button
+                            onClick={() => selectedCollection && handleLoadDemoData(selectedCollection)}
+                            disabled={loadingDemo || !selectedCollection}
+                            className="w-full px-6 py-3 bg-accent text-white-text rounded-lg font-medium flex items-center justify-center gap-2 hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
+                          >
+                            {loadingDemo ? (
+                              <>
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                Loading Data...
+                              </>
+                            ) : (
+                              <>
+                                <Book className="w-4 h-4" />
+                                Load Selected Collection
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                   </div>

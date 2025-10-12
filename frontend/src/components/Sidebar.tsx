@@ -1,6 +1,6 @@
 import { Home, Workflow, Users, MapPin, Package, Building2, Plus, Network, User, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface SidebarProps {
   isOpen?: boolean;
@@ -28,6 +28,7 @@ export default function Sidebar({ isOpen = true, onClose, onAddEntity, isExpande
   const pathname = location.pathname;
   const [internalIsExpanded, setInternalIsExpanded] = useState(true);
   const [showComingSoon, setShowComingSoon] = useState(false);
+  const [universeName, setUniverseName] = useState<string>('My');
 
   // Use controlled state if provided, otherwise use internal state
   const isExpanded = controlledIsExpanded !== undefined ? controlledIsExpanded : internalIsExpanded;
@@ -37,6 +38,31 @@ export default function Sidebar({ isOpen = true, onClose, onAddEntity, isExpande
     setShowComingSoon(true);
     setTimeout(() => setShowComingSoon(false), 2000);
   };
+
+  // Load universe name from localStorage
+  useEffect(() => {
+    const savedPreferences = localStorage.getItem('loretracker_preferences');
+    if (savedPreferences) {
+      try {
+        const prefs = JSON.parse(savedPreferences);
+        if (prefs.universeName) setUniverseName(prefs.universeName);
+      } catch (err) {
+        console.error('Failed to load preferences:', err);
+      }
+    }
+
+    // Listen for preferences updates
+    const handlePreferencesUpdate = (event: CustomEvent) => {
+      if (event.detail.universeName) {
+        setUniverseName(event.detail.universeName);
+      }
+    };
+
+    window.addEventListener('preferencesUpdated', handlePreferencesUpdate as EventListener);
+    return () => {
+      window.removeEventListener('preferencesUpdated', handlePreferencesUpdate as EventListener);
+    };
+  }, []);
 
   return (
     <>
@@ -74,9 +100,9 @@ export default function Sidebar({ isOpen = true, onClose, onAddEntity, isExpande
 
         {/* Project Info */}
         <div className={`px-1 overflow-hidden transition-all duration-300 ${isExpanded ? 'opacity-100 max-h-24' : 'opacity-0 max-h-0'}`}>
-          <h2 className="text-sm font-semibold text-white-text mb-1">Star Wars Universe</h2>
+          <h2 className="text-sm font-semibold text-white-text mb-1">{universeName} Universe</h2>
           <p className="text-xs text-light-text leading-relaxed">
-            A science fiction universe where fantasy meets technology.
+            Your creative story universe
           </p>
         </div>
 

@@ -32,8 +32,16 @@ export default function MomentCard({
     }
   };
 
-  // Truncate content if not expanded
-  const displayContent = isExpanded ? content : content.slice(0, 120) + (content.length > 120 ? '...' : '');
+  // Helper function to strip HTML tags
+  const stripHtml = (html: string): string => {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    return tmp.textContent || tmp.innerText || '';
+  };
+
+  // Strip HTML and truncate content if not expanded
+  const cleanedContent = stripHtml(content);
+  const displayContent = isExpanded ? cleanedContent : cleanedContent.slice(0, 120) + (cleanedContent.length > 120 ? '...' : '');
 
   return (
     <div className="relative pb-6 group">

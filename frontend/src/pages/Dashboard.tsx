@@ -212,9 +212,33 @@ export default function Dashboard() {
   const [quickAccessItems, setQuickAccessItems] = useState<QuickAccessEntity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [universeName, setUniverseName] = useState<string>('My');
 
   useEffect(() => {
     fetchDashboardData();
+
+    // Load universe name from localStorage
+    const savedPreferences = localStorage.getItem('loretracker_preferences');
+    if (savedPreferences) {
+      try {
+        const prefs = JSON.parse(savedPreferences);
+        if (prefs.universeName) setUniverseName(prefs.universeName);
+      } catch (err) {
+        console.error('Failed to load preferences:', err);
+      }
+    }
+
+    // Listen for preferences updates
+    const handlePreferencesUpdate = (event: CustomEvent) => {
+      if (event.detail.universeName) {
+        setUniverseName(event.detail.universeName);
+      }
+    };
+
+    window.addEventListener('preferencesUpdated', handlePreferencesUpdate as EventListener);
+    return () => {
+      window.removeEventListener('preferencesUpdated', handlePreferencesUpdate as EventListener);
+    };
   }, []);
 
   const fetchDashboardData = async () => {
@@ -360,7 +384,7 @@ export default function Dashboard() {
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold text-white-text mb-2">Universe Dashboard</h1>
               <p className="text-light-text text-sm sm:text-base">
-                Welcome back to the Star Wars Universe. Here&apos;s what&apos;s happening in your universe.
+                Welcome back to the {universeName} Universe. Here&apos;s what&apos;s happening in your universe.
               </p>
             </div>
 

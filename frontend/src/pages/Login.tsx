@@ -1,12 +1,25 @@
-import { useState } from "react"
-import { useNavigate, Link } from "react-router-dom"
+import { useState, useEffect } from "react"
+import { useNavigate, Link, useLocation } from "react-router-dom"
+import { useAuth } from "../contexts/AuthContext"
 
 export default function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const { login, isAuthenticated, isLoading: authLoading } = useAuth()
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+
+  // Get the page they were trying to access before being redirected to login
+  const from = (location.state as any)?.from?.pathname || "/dashboard"
+
+  // If already authenticated, redirect to dashboard
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      navigate("/dashboard", { replace: true })
+    }
+  }, [isAuthenticated, authLoading, navigate])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -14,28 +27,11 @@ export default function Login() {
     setIsLoading(true)
 
     try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          username,
-          password,
-        }),
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        setError(data.error || "Invalid username or password")
-      } else {
-        // Login successful, redirect to dashboard
-        navigate("/dashboard")
-      }
+      await login(username, password)
+      // Login successful, redirect to the page they were trying to access
+      navigate(from, { replace: true })
     } catch (err) {
-      setError("An error occurred. Please try again.")
+      setError(err instanceof Error ? err.message : "An error occurred. Please try again.")
       console.error("Login error:", err)
     } finally {
       setIsLoading(false)

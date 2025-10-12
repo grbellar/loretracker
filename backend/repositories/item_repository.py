@@ -24,19 +24,22 @@ class ItemRepository:
 
     def find_all_by_user(self, user_id: str) -> List[Dict[str, Any]]:
         """
-        Get all items for a specific user
+        Get all items for a specific user with moment counts
 
         Args:
             user_id: UUID of the user
 
         Returns:
-            List of item dictionaries
+            List of item dictionaries with moments_count
         """
         query = """
         MATCH (i:Item {user_id: $user_id})
+        OPTIONAL MATCH (m:Moment {user_id: $user_id})
+        WHERE m.content CONTAINS i.name
+        WITH i, count(DISTINCT m) as moments_count
         RETURN i.id as id, i.name as name, i.description as description,
                i.attributes as attributes, i.created_at as created_at,
-               i.updated_at as updated_at
+               i.updated_at as updated_at, moments_count
         ORDER BY i.created_at DESC
         """
         results = self.db.execute_query(query, {'user_id': user_id})

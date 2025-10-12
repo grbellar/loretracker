@@ -8,6 +8,7 @@ interface EntityItem {
   name: string;
   description: string | null;
   created_at: string;
+  moments_count?: number;
 }
 
 type EntityType = 'character' | 'location' | 'item' | 'organization';
@@ -224,7 +225,7 @@ export default function Entity() {
                 type={config.type}
                 name={entity.name}
                 description={entity.description || 'No description available'}
-                momentsCount={0}
+                momentsCount={entity.moments_count || 0}
                 lastUpdated={formatDate(entity.created_at)}
                 viewMode={viewMode}
                 onClick={() => navigate(`${location.pathname}/${entity.id}`)}

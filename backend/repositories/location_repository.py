@@ -24,19 +24,22 @@ class LocationRepository:
 
     def find_all_by_user(self, user_id: str) -> List[Dict[str, Any]]:
         """
-        Get all locations for a specific user
+        Get all locations for a specific user with moment counts
 
         Args:
             user_id: UUID of the user
 
         Returns:
-            List of location dictionaries
+            List of location dictionaries with moments_count
         """
         query = """
         MATCH (l:Location {user_id: $user_id})
+        OPTIONAL MATCH (m:Moment {user_id: $user_id})
+        WHERE m.content CONTAINS l.name
+        WITH l, count(DISTINCT m) as moments_count
         RETURN l.id as id, l.name as name, l.description as description,
                l.attributes as attributes, l.created_at as created_at,
-               l.updated_at as updated_at
+               l.updated_at as updated_at, moments_count
         ORDER BY l.created_at DESC
         """
         results = self.db.execute_query(query, {'user_id': user_id})
