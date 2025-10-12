@@ -4,7 +4,8 @@
       "WebSearch",
       "Read(//Users/grantbellar/gDev/loretracker/frontend/**)",
       "Read(//Users/grantbellar/gDev/loretracker/frontend/src/**)",
-      "Read(//Users/grantbellar/gDev/loretracker/**)"
+      "Read(//Users/grantbellar/gDev/loretracker/**)",
+      "Bash(npm run build)"
     ],
     "deny": [],
     "ask": []

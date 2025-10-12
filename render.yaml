@@ -3,7 +3,7 @@ services:
   - type: web
     name: loretracker-frontend
     runtime: static
-    buildCommand: cd frontend && npm install --include=dev && npm run build
+    buildCommand: cd frontend && npm install && npm run build
     staticPublishPath: ./frontend/dist
     routes:
       - type: rewrite

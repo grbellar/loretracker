@@ -684,7 +684,6 @@ export default function Profile() {
                         )}
                       </div>
                     </div>
-                  </div>
 
                   {/* Divider */}
                   <div className="relative">
@@ -780,7 +779,7 @@ export default function Profile() {
                       </button>
                     </div>
                   )}
-                </div>
+                  </div>
                 </div>
               </div>
             </div>

@@ -68,7 +68,8 @@ export default function MomentEdit() {
 
     try {
       setLoading(true);
-      const response = await fetch(`/api/moments/get/${momentId}`, {
+      // Include ?full=true to get complete content, not just preview
+      const response = await fetch(`/api/moments/get/${momentId}?full=true`, {
         credentials: 'include',
       });
 
