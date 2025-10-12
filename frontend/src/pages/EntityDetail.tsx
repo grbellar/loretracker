@@ -1,0 +1,417 @@
+import { useState, useEffect } from 'react';
+import { useParams, useLocation, useNavigate } from 'react-router-dom';
+import { Trash2, Plus } from 'lucide-react';
+import Breadcrumb from '../components/Breadcrumb';
+import CustomFieldsPanel from '../components/CustomFieldsPanel';
+import RelationshipsPanel from '../components/RelationshipsPanel';
+import MomentsList from '../components/MomentsList';
+import Toast from '../components/Toast';
+
+interface EntityData {
+  id: string;
+  name: string;
+  description: string;
+  created_at: string;
+  updated_at: string;
+  custom_fields?: Record<string, string>;
+  relationships?: Array<{ type: string; target: string }>;
+}
+
+interface Moment {
+  id: string;
+  book: string;
+  chapter: string;
+  moment: string;
+  content: string;
+}
+
+type EntityType = 'character' | 'location' | 'item' | 'organization';
+
+interface EntityConfig {
+  type: EntityType;
+  pluralLabel: string;
+  singularLabel: string;
+  apiEndpoint: string;
+  listPath: string;
+}
+
+const entityConfigs: Record<string, EntityConfig> = {
+  'character': {
+    type: 'character',
+    pluralLabel: 'Characters',
+    singularLabel: 'Character',
+    apiEndpoint: '/api/characters',
+    listPath: '/characters'
+  },
+  'location': {
+    type: 'location',
+    pluralLabel: 'Locations',
+    singularLabel: 'Location',
+    apiEndpoint: '/api/locations',
+    listPath: '/locations'
+  },
+  'item': {
+    type: 'item',
+    pluralLabel: 'Items',
+    singularLabel: 'Item',
+    apiEndpoint: '/api/items',
+    listPath: '/items'
+  },
+  'organization': {
+    type: 'organization',
+    pluralLabel: 'Organizations',
+    singularLabel: 'Organization',
+    apiEndpoint: '/api/organizations',
+    listPath: '/organizations'
+  }
+};
+
+export default function EntityDetail() {
+  const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Extract entity type from the URL path
+  const pathSegments = location.pathname.split('/').filter(Boolean);
+  const entityType = pathSegments[0]; // e.g., 'characters', 'locations', etc.
+
+  // Convert plural to singular for config lookup
+  const entityTypeKey = entityType?.replace(/s$/, ''); // Remove trailing 's'
+  const config = entityTypeKey ? entityConfigs[entityTypeKey] : null;
+
+  const [entity, setEntity] = useState<EntityData | null>(null);
+  const [moments, setMoments] = useState<Moment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedName, setEditedName] = useState('');
+  const [editedDescription, setEditedDescription] = useState('');
+  const [activeTab, setActiveTab] = useState<'character' | 'jedi'>('character');
+  const [isSaving, setIsSaving] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  useEffect(() => {
+    if (config && id) {
+      fetchEntity();
+      fetchMoments();
+    }
+  }, [entityType, id]);
+
+  const fetchEntity = async () => {
+    if (!config || !id) return;
+
+    try {
+      setLoading(true);
+      const response = await fetch(`${config.apiEndpoint}/get/${id}`, {
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch ${config.singularLabel.toLowerCase()}: ${response.status}`);
+      }
+
+      const data = await response.json();
+      // The API returns data wrapped in a key (e.g., { character: {...} })
+      const entityKey = config.type;
+      const entityData = data[entityKey] || data;
+      setEntity(entityData);
+      setEditedName(entityData.name);
+      setEditedDescription(entityData.description || '');
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `Failed to fetch ${config.singularLabel.toLowerCase()}`);
+      console.error(`Error fetching ${config.singularLabel.toLowerCase()}:`, err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchMoments = async () => {
+    if (!config || !id) return;
+
+    try {
+      const response = await fetch(`/api/moments?entity_id=${id}&entity_type=${config.type}`, {
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setMoments(data.moments || []);
+      }
+    } catch (err) {
+      console.error('Error fetching moments:', err);
+      // Don't show error for moments - it's not critical
+    }
+  };
+
+  const handleSave = async () => {
+    if (!config || !id) return;
+
+    try {
+      setIsSaving(true);
+      const response = await fetch(`${config.apiEndpoint}/update/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          name: editedName,
+          description: editedDescription,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to update ${config.singularLabel.toLowerCase()}: ${response.status}`);
+      }
+
+      const data = await response.json();
+      // The API returns data wrapped in a key (e.g., { character: {...} })
+      const entityKey = config.type;
+      const entityData = data[entityKey] || data;
+      setEntity(entityData);
+      setIsEditing(false);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `Failed to update ${config.singularLabel.toLowerCase()}`);
+      console.error(`Error updating ${config.singularLabel.toLowerCase()}:`, err);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!config || !id) return;
+
+    if (!confirm(`Are you sure you want to delete this ${config.singularLabel.toLowerCase()}?`)) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${config.apiEndpoint}/delete/${id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to delete ${config.singularLabel.toLowerCase()}: ${response.status}`);
+      }
+
+      // Show success toast
+      setToast({
+        message: `${config.singularLabel} deleted successfully!`,
+        type: 'success'
+      });
+
+      // Navigate after a short delay to show the toast
+      setTimeout(() => {
+        navigate(config.listPath);
+      }, 800);
+    } catch (err) {
+      setToast({
+        message: err instanceof Error ? err.message : `Failed to delete ${config.singularLabel.toLowerCase()}`,
+        type: 'error'
+      });
+      console.error(`Error deleting ${config.singularLabel.toLowerCase()}:`, err);
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    });
+  };
+
+  if (!config) {
+    return (
+      <div className="flex-1 bg-background min-h-screen flex items-center justify-center">
+        <div className="text-light-text">Invalid entity type</div>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="flex-1 bg-background min-h-screen flex items-center justify-center pt-[57px] lg:pt-0">
+        <div className="text-light-text">Loading {config.singularLabel.toLowerCase()}...</div>
+      </div>
+    );
+  }
+
+  if (error || !entity) {
+    return (
+      <div className="flex-1 bg-background min-h-screen pt-[57px] lg:pt-0">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-8">
+          <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 text-red-400">
+            {error || `${config.singularLabel} not found`}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 bg-background min-h-screen pt-[57px] lg:pt-0">
+      {/* Header */}
+      <div className="bg-background sticky top-[57px] lg:top-0 z-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6">
+          <div className="mb-6">
+            <Breadcrumb
+              items={[
+                { label: `Back to ${config.pluralLabel}`, href: config.listPath }
+              ]}
+            />
+          </div>
+
+          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+            <div className="flex-1">
+              {/* Tabs - moved above title */}
+              <div className="flex items-center gap-2 mb-4">
+                <button
+                  onClick={() => setActiveTab('character')}
+                  className="px-3 py-1 rounded-md text-sm font-medium bg-card-on-card text-accent hover:bg-foreground transition-colors"
+                >
+                  {config.singularLabel}
+                </button>
+                {config.type === 'character' && (
+                  <button
+                    onClick={() => setActiveTab('jedi')}
+                    className="px-3 py-1 rounded-md text-sm font-medium bg-card-on-card text-accent hover:bg-foreground transition-colors"
+                  >
+                    Jedi
+                  </button>
+                )}
+              </div>
+
+              {isEditing ? (
+                <input
+                  type="text"
+                  value={editedName}
+                  onChange={(e) => setEditedName(e.target.value)}
+                  className="text-3xl sm:text-4xl font-bold text-white-text mb-4 w-full bg-card border border-card-on-card rounded-lg px-4 py-2 focus:outline-none focus:border-accent transition-colors"
+                  autoFocus
+                />
+              ) : (
+                <h1 className="text-3xl sm:text-4xl font-bold text-white-text mb-4">{entity.name}</h1>
+              )}
+
+              <div className="flex flex-wrap items-center gap-4 text-sm text-light-text">
+                <span className="px-3 py-1 rounded-md bg-card-on-card">
+                  Last Updated: {formatDate(entity.updated_at || entity.created_at)}
+                </span>
+                <span>{moments.length} Moments</span>
+                <span>24 Chapters</span>
+                <span>5 Books</span>
+              </div>
+            </div>
+
+            {/* Delete button */}
+            <button
+              onClick={handleDelete}
+              className="flex items-center gap-2 px-4 py-2 bg-card border border-card-on-card rounded-lg text-red-400 hover:border-red-500 transition-colors self-start"
+              title="Delete entity"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Left Column - Description */}
+          <div className="lg:col-span-2 space-y-8">
+            <div>
+              {isEditing ? (
+                <div>
+                  <textarea
+                    value={editedDescription}
+                    onChange={(e) => setEditedDescription(e.target.value)}
+                    className="w-full min-h-[200px] bg-card border border-card-on-card rounded-lg px-4 py-3 text-light-text focus:outline-none focus:border-accent transition-colors resize-y"
+                    placeholder="Enter description..."
+                  />
+                  <div className="flex items-center gap-3 mt-4">
+                    <button
+                      onClick={handleSave}
+                      disabled={isSaving}
+                      className="px-4 py-2 bg-accent text-white rounded-lg text-sm font-medium hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isSaving ? 'Saving...' : 'Save Changes'}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setIsEditing(false);
+                        setEditedName(entity.name);
+                        setEditedDescription(entity.description || '');
+                      }}
+                      className="px-4 py-2 bg-card border border-card-on-card text-light-text rounded-lg text-sm font-medium hover:text-white-text transition-colors"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <p className="text-light-text leading-relaxed whitespace-pre-wrap">
+                    {entity.description || 'No description available'}
+                  </p>
+                  <button
+                    onClick={() => setIsEditing(true)}
+                    className="mt-4 px-4 py-2 bg-card border border-card-on-card text-light-text rounded-lg text-sm font-medium hover:text-white-text hover:border-accent transition-colors"
+                  >
+                    Edit Description
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Moments Section */}
+            <div>
+              <MomentsList moments={moments} />
+            </div>
+          </div>
+
+          {/* Right Column - Sidebar */}
+          <div className="space-y-6">
+            {/* Custom Fields */}
+            <div className="bg-card rounded-lg p-6 border border-card-on-card">
+              <CustomFieldsPanel
+                fields={[
+                  { label: 'Home Planet', value: 'Tatooine' },
+                  { label: 'Species', value: 'Human' },
+                  { label: 'Force Sensitive', value: 'Yes' },
+                ]}
+                onAddNew={() => console.log('Add custom field')}
+              />
+            </div>
+
+            {/* Relationships */}
+            <div className="bg-card rounded-lg p-6 border border-card-on-card">
+              <RelationshipsPanel
+                relationships={[
+                  { type: 'Trained_By', target: 'Yoda' },
+                  { type: 'Related_To', target: 'Leia' },
+                  { type: 'Starship', target: 'X-Wing' },
+                ]}
+                onAddNew={() => console.log('Add relationship')}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Toast Notifications */}
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
+    </div>
+  );
+}

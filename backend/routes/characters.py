@@ -91,6 +91,52 @@ def get_character(character_id):
         return jsonify({'error': f'Failed to fetch character: {str(e)}'}), 500
 
 
+@characters_bp.route('/update/<character_id>', methods=['PUT'])
+@login_required
+def update_character(character_id):
+    """
+    Update a character (only if it belongs to the current user)
+
+    Args:
+        character_id: UUID of the character
+
+    Expected JSON body:
+    {
+        "name": "string" (optional),
+        "description": "string" (optional)
+    }
+    """
+    try:
+        data = request.get_json()
+
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+
+        name = data.get('name', '').strip() or None
+        description = data.get('description', '').strip() or None
+
+        if not name and description is None:
+            return jsonify({'error': 'At least one field must be provided'}), 400
+
+        character = character_repo.update(
+            character_id=character_id,
+            user_id=current_user.id,
+            name=name,
+            description=description
+        )
+
+        if not character:
+            return jsonify({'error': 'Character not found'}), 404
+
+        return jsonify({
+            'message': 'Character updated successfully',
+            'character': character
+        }), 200
+
+    except Exception as e:
+        return jsonify({'error': f'Failed to update character: {str(e)}'}), 500
+
+
 @characters_bp.route('/delete/<character_id>', methods=['DELETE'])
 @login_required
 def delete_character(character_id):
