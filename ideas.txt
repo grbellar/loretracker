@@ -1,0 +1,1 @@
+Add generative AI that can crawl the structure of our database in the app we're building and have it automatically populate a user's account with their favorite story lore, so they can play around with the app!

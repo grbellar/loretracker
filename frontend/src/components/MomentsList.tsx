@@ -6,10 +6,14 @@ import { useState, useRef, useEffect } from 'react';
 
 interface Moment {
   id: string;
-  book: string;
-  chapter: string;
-  moment: string;
+  title: string;
+  summary?: string;
+  preview?: string;
   content: string;
+  word_count?: number;
+  timestamp?: string;
+  created_at: string;
+  updated_at: string;
 }
 
 interface MomentsListProps {
@@ -109,10 +113,10 @@ export default function MomentsList({ moments, entityName }: MomentsListProps) {
               >
                 <MomentCard
                   id={moment.id}
-                  book={moment.book}
-                  chapter={moment.chapter}
-                  moment={moment.moment}
-                  content={moment.content}
+                  book="Book 1"
+                  chapter="Chapter 1"
+                  moment={moment.title}
+                  content={moment.content || moment.preview || moment.summary || 'No content available'}
                   isExpanded={expandedId === moment.id}
                 />
               </div>

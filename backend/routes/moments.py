@@ -1,12 +1,13 @@
 from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
-from repositories import MomentRepository
+from repositories import MomentRepository, RelationshipRepository
 from neo4j_db import neo4j_db
 
 moments_bp = Blueprint('moments', __name__)
 
-# Initialize repository
+# Initialize repositories
 moment_repo = MomentRepository(neo4j_db)
+relationship_repo = RelationshipRepository(neo4j_db)
 
 @moments_bp.route('/all', methods=['GET'])
 @login_required
@@ -25,15 +26,24 @@ def get_moments():
         entity_id = request.args.get('entity_id')
         entity_type = request.args.get('entity_type')
 
-        # For now, just return all moments since we need to implement entity filtering in the repository
-        # TODO: Add entity filtering to moment repository
-        moments = moment_repo.find_all_by_user(current_user.id)
-
-        # Filter by entity if parameters provided (temporary client-side filtering)
-        # In production, this should be done in the database query
+        # If entity filtering is requested, use relationship-based query
         if entity_id and entity_type:
-            # This is a placeholder - in a real implementation, we'd filter by relationships in the database
-            pass
+            # Capitalize entity type for Neo4j node label
+            entity_type_capitalized = entity_type.capitalize()
+
+            # Validate entity type
+            valid_types = ['Character', 'Location', 'Item', 'Organization']
+            if entity_type_capitalized not in valid_types:
+                return jsonify({'error': 'Invalid entity type'}), 400
+
+            moments = relationship_repo.find_moments_for_entity(
+                user_id=current_user.id,
+                entity_id=entity_id,
+                entity_type=entity_type_capitalized
+            )
+        else:
+            # Return all moments for the user
+            moments = moment_repo.find_all_by_user(current_user.id)
 
         return jsonify({
             'moments': moments,

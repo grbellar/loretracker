@@ -35,6 +35,11 @@
 			"key": "organization_id",
 			"value": "550e8400-e29b-41d4-a716-446655440000",
 			"type": "string"
+		},
+		{
+			"key": "relationship_id",
+			"value": "550e8400-e29b-41d4-a716-446655440000",
+			"type": "string"
 		}
 	],
 	"item": [
@@ -941,6 +946,230 @@
 				}
 			],
 			"description": "Organization endpoints for managing organizations in Neo4j (all require authentication)"
+		},
+		{
+			"name": "Relationships",
+			"item": [
+				{
+					"name": "Create Relationship (Entity to Moment)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    if (response.relationship && response.relationship.id) {",
+									"        pm.collectionVariables.set('relationship_id', response.relationship.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"source_id\": \"{{character_id}}\",\n    \"source_type\": \"Character\",\n    \"target_id\": \"{{moment_id}}\",\n    \"target_type\": \"Moment\",\n    \"relationship_type\": \"EXISTS_IN\",\n    \"properties\": {}\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/relationships/create",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"relationships",
+								"create"
+							]
+						},
+						"description": "Create a relationship between two nodes (requires authentication)"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Relationship (Character to Character)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"source_id\": \"{{character_id}}\",\n    \"source_type\": \"Character\",\n    \"target_id\": \"{{character_id}}\",\n    \"target_type\": \"Character\",\n    \"relationship_type\": \"TRAINED_BY\",\n    \"properties\": {\n        \"duration\": \"3 years\",\n        \"location\": \"Dagobah\"\n    }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/relationships/create",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"relationships",
+								"create"
+							]
+						},
+						"description": "Create a TRAINED_BY relationship between characters with custom properties"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Relationships for Entity",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/relationships/for-entity/{{character_id}}?direction=outgoing",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"relationships",
+								"for-entity",
+								"{{character_id}}"
+							],
+							"query": [
+								{
+									"key": "direction",
+									"value": "outgoing",
+									"description": "outgoing, incoming, or both"
+								},
+								{
+									"key": "type",
+									"value": "EXISTS_IN",
+									"description": "Optional: filter by relationship type",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Get all relationships for an entity (requires authentication)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Moments for Entity (via EXISTS_IN)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/relationships/moments-for-entity/{{character_id}}?entity_type=character",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"relationships",
+								"moments-for-entity",
+								"{{character_id}}"
+							],
+							"query": [
+								{
+									"key": "entity_type",
+									"value": "character",
+									"description": "character, location, item, or organization"
+								}
+							]
+						},
+						"description": "Get all moments where an entity EXISTS_IN (requires authentication)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Entities in Moment",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/relationships/entities-in-moment/{{moment_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"relationships",
+								"entities-in-moment",
+								"{{moment_id}}"
+							],
+							"query": [
+								{
+									"key": "entity_type",
+									"value": "character",
+									"description": "Optional: filter by entity type",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Get all entities that exist in a moment (requires authentication)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Moments with Entity Filter (Moments Endpoint)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/moments/all?entity_id={{character_id}}&entity_type=character",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"moments",
+								"all"
+							],
+							"query": [
+								{
+									"key": "entity_id",
+									"value": "{{character_id}}",
+									"description": "Filter moments by entity"
+								},
+								{
+									"key": "entity_type",
+									"value": "character",
+									"description": "character, location, item, or organization"
+								}
+							]
+						},
+						"description": "Get moments filtered by entity using the moments endpoint (uses relationship queries internally)"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Relationship",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/relationships/delete/{{relationship_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"relationships",
+								"delete",
+								"{{relationship_id}}"
+							]
+						},
+						"description": "Delete a relationship by ID (requires authentication)"
+					},
+					"response": []
+				}
+			],
+			"description": "Graph relationship endpoints for connecting entities and moments in Neo4j (all require authentication)"
 		}
 	]
 }

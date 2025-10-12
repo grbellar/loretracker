@@ -72,11 +72,12 @@ backend/
 │   └── user.py         # User model with UUID and bcrypt
 ├── repositories/       # Neo4j data access layer (Repository Pattern)
 │   ├── __init__.py
-│   ├── character_repository.py     # Character CRUD operations
-│   ├── moment_repository.py        # Moment CRUD operations
-│   ├── location_repository.py      # Location CRUD operations
-│   ├── item_repository.py          # Item CRUD operations
-│   └── organization_repository.py  # Organization CRUD operations
+│   ├── character_repository.py      # Character CRUD operations
+│   ├── moment_repository.py         # Moment CRUD operations
+│   ├── location_repository.py       # Location CRUD operations
+│   ├── item_repository.py           # Item CRUD operations
+│   ├── organization_repository.py   # Organization CRUD operations
+│   └── relationship_repository.py   # Graph relationship operations
 └── routes/             # API routes
     ├── __init__.py
     ├── auth.py            # Authentication endpoints
@@ -85,7 +86,8 @@ backend/
     ├── moments.py         # Moment endpoints (multi-tenant)
     ├── locations.py       # Location endpoints (multi-tenant)
     ├── items.py           # Item endpoints (multi-tenant)
-    └── organizations.py   # Organization endpoints (multi-tenant)
+    ├── organizations.py   # Organization endpoints (multi-tenant)
+    └── relationships.py   # Graph relationship endpoints (multi-tenant)
 ```
 
 ## API Endpoints
@@ -110,6 +112,7 @@ backend/
 
 ### Moments (`/api/moments`) - All endpoints require authentication
 - `GET /api/moments/all` - Get all moments for current user
+  - Query params: `entity_id` (optional), `entity_type` (optional) - Filter moments by EXISTS_IN relationships
 - `POST /api/moments/create` - Create a new moment for current user
 - `GET /api/moments/get/<id>` - Get a specific moment (user-owned only)
 - `PUT /api/moments/update/<id>` - Update a moment (user-owned only)
@@ -135,6 +138,16 @@ backend/
 - `GET /api/organizations/get/<id>` - Get a specific organization (user-owned only)
 - `PUT /api/organizations/update/<id>` - Update an organization (user-owned only)
 - `DELETE /api/organizations/delete/<id>` - Delete an organization (user-owned only)
+
+### Relationships (`/api/relationships`) - All endpoints require authentication
+- `POST /api/relationships/create` - Create a relationship between two nodes
+- `GET /api/relationships/for-entity/<entity_id>` - Get all relationships for an entity
+  - Query params: `type` (optional), `direction` (optional: outgoing/incoming/both)
+- `GET /api/relationships/moments-for-entity/<entity_id>` - Get moments via EXISTS_IN relationships
+  - Query params: `entity_type` (required: Character/Location/Item/Organization)
+- `GET /api/relationships/entities-in-moment/<moment_id>` - Get entities in a moment
+  - Query params: `entity_type` (optional: Character/Location/Item/Organization)
+- `DELETE /api/relationships/delete/<relationship_id>` - Delete a relationship
 
 ## Authentication API Usage
 
@@ -602,6 +615,117 @@ curl -X DELETE http://localhost:5001/api/organizations/delete/550e8400-e29b-41d4
   -b cookies.txt
 ```
 
+## Relationships API Usage (Neo4j Graph)
+
+All relationship endpoints require authentication. Include the session cookie from login.
+
+### Create a relationship (link entity to moment)
+```bash
+curl -X POST http://localhost:5001/api/relationships/create \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -d '{
+    "source_id": "character-uuid-here",
+    "source_type": "Character",
+    "target_id": "moment-uuid-here",
+    "target_type": "Moment",
+    "relationship_type": "EXISTS_IN",
+    "properties": {}
+  }'
+```
+
+Response (201):
+```json
+{
+  "message": "Relationship created successfully",
+  "relationship": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "created_at": "2025-10-12T12:00:00Z",
+    "created_by": "user-uuid",
+    "type": "EXISTS_IN",
+    "source_id": "character-uuid-here",
+    "source_type": "Character",
+    "source_name": "Aragorn",
+    "target_id": "moment-uuid-here",
+    "target_type": "Moment",
+    "target_name": "The Fellowship Forms"
+  }
+}
+```
+
+### Get moments for an entity (via EXISTS_IN relationships)
+```bash
+curl -X GET "http://localhost:5001/api/relationships/moments-for-entity/character-uuid?entity_type=character" \
+  -b cookies.txt
+```
+
+Response (200):
+```json
+{
+  "moments": [
+    {
+      "id": "moment-uuid",
+      "title": "The Fellowship Forms",
+      "summary": "The Council of Elrond",
+      "preview": "In a great council...",
+      "content": "Full chapter text...",
+      "word_count": 42,
+      "timestamp": "Third Age 3018",
+      "created_at": "2025-10-12T12:00:00Z",
+      "updated_at": "2025-10-12T12:00:00Z"
+    }
+  ],
+  "count": 1
+}
+```
+
+### Get entities in a moment
+```bash
+curl -X GET "http://localhost:5001/api/relationships/entities-in-moment/moment-uuid?entity_type=character" \
+  -b cookies.txt
+```
+
+Response (200):
+```json
+{
+  "entities": [
+    {
+      "id": "character-uuid",
+      "type": "Character",
+      "name": "Aragorn",
+      "description": "Ranger of the North",
+      "created_at": "2025-10-12T12:00:00Z"
+    }
+  ],
+  "count": 1
+}
+```
+
+### Get all relationships for an entity
+```bash
+# Get outgoing relationships
+curl -X GET "http://localhost:5001/api/relationships/for-entity/character-uuid?direction=outgoing" \
+  -b cookies.txt
+
+# Get incoming relationships
+curl -X GET "http://localhost:5001/api/relationships/for-entity/character-uuid?direction=incoming" \
+  -b cookies.txt
+
+# Get all relationships (both directions)
+curl -X GET "http://localhost:5001/api/relationships/for-entity/character-uuid?direction=both" \
+  -b cookies.txt
+
+# Filter by relationship type
+curl -X GET "http://localhost:5001/api/relationships/for-entity/character-uuid?type=EXISTS_IN&direction=outgoing" \
+  -b cookies.txt
+```
+
+### Delete a relationship
+```bash
+curl -X DELETE http://localhost:5001/api/relationships/delete/relationship-uuid \
+  -b cookies.txt
+```
+
 ## Features
 
 ### Authentication & Security
@@ -755,3 +879,157 @@ class LocationRepository:
 4. **Consistent naming**: Use standard CRUD naming (find_*, create, update, delete)
 5. **Error handling**: Let exceptions bubble up to routes for consistent error responses
 6. **Validation**: Basic validation can live in repositories, but complex business logic belongs in services
+
+## Graph Relationships Architecture
+
+### Overview
+
+Loretracker uses **Neo4j graph relationships** to connect entities (characters, locations, items, organizations) to moments. This provides a flexible, powerful way to model complex relationships in your story universe.
+
+### Key Concepts
+
+**Nodes**: The entities in your graph (Character, Location, Item, Organization, Moment)
+**Relationships**: Directed connections between nodes (EXISTS_IN, TRAINED_BY, etc.)
+**Properties**: Data stored on relationships (id, created_at, created_by, etc.)
+
+### Default Relationship Type: EXISTS_IN
+
+The primary relationship type is `EXISTS_IN`, which links entities to moments:
+
+```cypher
+(Character)-[:EXISTS_IN]->(Moment)
+(Location)-[:EXISTS_IN]->(Moment)
+(Item)-[:EXISTS_IN]->(Moment)
+(Organization)-[:EXISTS_IN]->(Moment)
+```
+
+**Example**: "Aragorn EXISTS_IN 'The Council of Elrond' moment"
+
+This allows you to:
+- Query all moments where a character appears
+- Query all entities present in a specific moment
+- Build a timeline of character appearances
+- Track item locations across moments
+
+### Security Model
+
+Relationships are secured through **node-level scoping**:
+
+```cypher
+MATCH (entity {id: $entity_id, user_id: $user_id})-[:EXISTS_IN]->(moment {user_id: $user_id})
+```
+
+**Key points**:
+- ✅ Both nodes must belong to the user
+- ✅ Relationships cannot cross user boundaries
+- ✅ No need to store user_id on relationships (nodes provide isolation)
+- ✅ Relationships store `created_by` for audit trails
+
+**Why this is secure**:
+- You can only create relationships between nodes you own
+- Query results are filtered by user_id on both ends
+- If either node doesn't belong to you, the MATCH fails
+- Impossible to traverse to another user's data
+
+### Relationship Repository Pattern
+
+The `RelationshipRepository` handles all graph relationship operations:
+
+```python
+from repositories import RelationshipRepository
+
+relationship_repo = RelationshipRepository(neo4j_db)
+
+# Create a relationship
+relationship_repo.create_relationship(
+    user_id=current_user.id,
+    source_id=character_id,
+    source_type='Character',
+    target_id=moment_id,
+    target_type='Moment',
+    relationship_type='EXISTS_IN'
+)
+
+# Find moments for an entity
+moments = relationship_repo.find_moments_for_entity(
+    user_id=current_user.id,
+    entity_id=character_id,
+    entity_type='Character'
+)
+
+# Find entities in a moment
+entities = relationship_repo.find_entities_in_moment(
+    user_id=current_user.id,
+    moment_id=moment_id,
+    entity_type='Character'  # Optional filter
+)
+```
+
+### Query Patterns
+
+#### Get moments where entity exists
+```cypher
+MATCH (e:Character {id: $entity_id, user_id: $user_id})-[:EXISTS_IN]->(m:Moment {user_id: $user_id})
+RETURN m
+ORDER BY m.created_at DESC
+```
+
+#### Get entities in a moment
+```cypher
+MATCH (e:Character {user_id: $user_id})-[:EXISTS_IN]->(m:Moment {id: $moment_id, user_id: $user_id})
+RETURN e
+ORDER BY e.name
+```
+
+#### Get all relationships for an entity (any direction)
+```cypher
+MATCH (source {id: $entity_id, user_id: $user_id})-[r]-(target {user_id: $user_id})
+RETURN r, source, target
+```
+
+### Frontend Integration
+
+The frontend queries moments via relationships automatically:
+
+```typescript
+// When viewing an entity detail page
+const response = await fetch(
+  `/api/moments/all?entity_id=${entityId}&entity_type=character`
+);
+
+// Backend uses relationship query under the hood
+// MATCH (Character {id: $entity_id})-[:EXISTS_IN]->(Moment)
+```
+
+### Extending Relationships
+
+You can add custom relationship types beyond EXISTS_IN:
+
+**Examples**:
+- `(Character)-[:TRAINED_BY]->(Character)` - "Luke TRAINED_BY Yoda"
+- `(Character)-[:RELATED_TO]->(Character)` - "Luke RELATED_TO Leia"
+- `(Character)-[:WIELDS]->(Item)` - "Aragorn WIELDS Andúril"
+- `(Character)-[:MEMBER_OF]->(Organization)` - "Frodo MEMBER_OF Fellowship"
+- `(Character)-[:LOCATED_AT]->(Location)` - "Gandalf LOCATED_AT Rivendell"
+
+Create these using the same API:
+
+```bash
+curl -X POST http://localhost:5001/api/relationships/create \
+  -d '{
+    "source_id": "luke-uuid",
+    "source_type": "Character",
+    "target_id": "yoda-uuid",
+    "target_type": "Character",
+    "relationship_type": "TRAINED_BY"
+  }'
+```
+
+### Best Practices
+
+1. **Use descriptive relationship types**: EXISTS_IN, TRAINED_BY, WIELDS (not just "RELATED")
+2. **Keep relationships directional**: Source → Target (Character → Moment, not bidirectional)
+3. **Store metadata on relationships**: Use `properties` parameter for relationship-specific data
+4. **Query both directions when needed**: Use `direction='both'` to find all connections
+5. **Clean up on deletion**: When deleting nodes, delete their relationships too
+6. **Use indexes**: Neo4j indexes on `user_id` and `id` properties speed up queries

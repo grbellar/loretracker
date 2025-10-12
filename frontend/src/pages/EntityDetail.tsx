@@ -19,10 +19,14 @@ interface EntityData {
 
 interface Moment {
   id: string;
-  book: string;
-  chapter: string;
-  moment: string;
+  title: string;
+  summary?: string;
+  preview?: string;
   content: string;
+  word_count?: number;
+  timestamp?: string;
+  created_at: string;
+  updated_at: string;
 }
 
 type EntityType = 'character' | 'location' | 'item' | 'organization';
