@@ -1,5 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Menu } from 'lucide-react'
 import Sidebar from './components/Sidebar'
 import NewEntityModal from './components/NewEntityModal'
@@ -11,6 +11,7 @@ import Timeline from './pages/Timeline'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 import Profile from './pages/Profile'
+import MomentEdit from './pages/MomentEdit'
 
 interface ToastState {
   message: string;
@@ -19,6 +20,7 @@ interface ToastState {
 
 function AppLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false) // Default to closed on mobile
+  const [isSidebarExpanded, setIsSidebarExpanded] = useState(true) // Sidebar expanded/collapsed state
   const [showNewEntityModal, setShowNewEntityModal] = useState(false)
   const [toast, setToast] = useState<ToastState | null>(null)
   const location = useLocation()
@@ -26,6 +28,22 @@ function AppLayout() {
 
   // Don't show sidebar on auth pages
   const isAuthPage = location.pathname === '/login' || location.pathname === '/signup'
+
+  // Listen for full-screen mode changes from MomentEdit
+  useEffect(() => {
+    const handleFullScreenChange = (event: CustomEvent) => {
+      const { isFullScreen } = event.detail;
+      // Collapse sidebar when entering full-screen mode
+      if (isFullScreen) {
+        setIsSidebarExpanded(false);
+      }
+    };
+
+    window.addEventListener('momentFullScreenChange', handleFullScreenChange as EventListener);
+    return () => {
+      window.removeEventListener('momentFullScreenChange', handleFullScreenChange as EventListener);
+    };
+  }, []);
 
   const handleEntityCreated = (entityType: string, entityName: string) => {
     // Show success toast
@@ -99,6 +117,8 @@ function AppLayout() {
             setIsSidebarOpen(false); // Close sidebar when opening modal on mobile
           }}
           onLogout={handleLogout}
+          isExpanded={isSidebarExpanded}
+          onToggleExpand={() => setIsSidebarExpanded(!isSidebarExpanded)}
         />
       )}
 
@@ -109,6 +129,7 @@ function AppLayout() {
         <Route path="/profile" element={<Profile />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/timeline" element={<Timeline />} />
+        <Route path="/write" element={<MomentEdit />} />
         <Route path="/characters" element={<Entity />} />
         <Route path="/characters/:id" element={<EntityDetail />} />
         <Route path="/locations" element={<Entity />} />

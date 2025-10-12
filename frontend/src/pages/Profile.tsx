@@ -551,313 +551,327 @@ export default function Profile() {
           </div>
         </div>
 
-        {/* Get Started with Story Data */}
-        {!demoData?.exists && (
-          <div className="mt-6 bg-card rounded-2xl border border-card-on-card overflow-hidden">
-            <div className="p-6 sm:p-8 space-y-6">
-              <div>
-                <h3 className="text-lg font-semibold text-white-text mb-4 flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-accent" />
-                  Get Started with Story Data
-                </h3>
+        {/* Demo Data Section */}
+        <>
+          {/* Get Started with Story Data */}
+          {!demoData?.exists && (
+            <div className="mt-6 bg-card rounded-2xl border border-card-on-card overflow-hidden">
+              <div className="p-6 sm:p-8 space-y-6">
+                <div>
+                  <h3 className="text-lg font-semibold text-white-text mb-4 flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-accent" />
+                    Get Started with Story Data
+                  </h3>
 
-                <div className="space-y-6">
+                  <div className="space-y-6">
                   {/* Description */}
                   <p className="text-sm text-light-text leading-relaxed">
                     The best way to learn Loretracker is to explore it with a story you love! Generate custom lore for your favorite universe using AI,
                     or choose from our pre-made collections. All demo data is tagged and can be easily removed when you're ready to create your own content.
                   </p>
 
-                  {/* Input Field */}
-                  <div>
-                    <label className="block text-sm font-medium text-light-text mb-2">
-                      Describe your story
-                    </label>
-                    <textarea
-                      value={storyDescription}
-                      onChange={(e) => setStoryDescription(e.target.value)}
-                      placeholder="Example: A cyberpunk story about hackers in Neo Tokyo fighting against corporate AI..."
-                      disabled={isGenerating}
-                      className="w-full px-4 py-3 bg-background border border-card-on-card rounded-lg text-white-text placeholder:text-light-text focus:outline-none focus:border-accent transition-colors disabled:opacity-50 resize-none"
-                      rows={4}
-                    />
-                    <p className="text-xs text-light-text mt-1">
-                      Minimum 10 characters
-                    </p>
+                  {/* AI Generation Section */}
+                  <div className="space-y-4">
+                    <h4 className="text-sm font-semibold text-white-text flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-accent" />
+                      Generate with AI
+                    </h4>
+
+                      <div>
+                        <label className="block text-sm font-medium text-light-text mb-2">
+                          Describe your favorite story
+                        </label>
+                        <textarea
+                          value={storyDescription}
+                          onChange={(e) => setStoryDescription(e.target.value)}
+                          placeholder="Example: Harry Potter, Game of Thrones, Star Trek, your original story..."
+                          disabled={isGenerating}
+                          className="w-full px-4 py-3 bg-background border border-card-on-card rounded-lg text-white-text placeholder:text-light-text focus:outline-none focus:border-accent transition-colors disabled:opacity-50 resize-none"
+                          rows={3}
+                        />
+                        <p className="text-xs text-light-text mt-1">
+                          Minimum 10 characters
+                        </p>
+                      </div>
+
+                      {/* Error Message */}
+                      {generateError && (
+                        <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-red-400 text-sm">
+                          {generateError}
+                        </div>
+                      )}
+
+                      {/* Generated Lore Preview */}
+                      {generatedLore && (
+                        <div className="bg-accent/10 border border-accent/30 rounded-lg p-4 space-y-3">
+                          <div className="flex items-center gap-2 text-accent font-semibold">
+                            <Sparkles className="w-4 h-4" />
+                            <span>Generated: {generatedLore.lore_data.story_name}</span>
+                          </div>
+                          <p className="text-sm text-light-text">
+                            {generatedLore.lore_data.story_description}
+                          </p>
+                          <div className="flex flex-wrap gap-2 text-xs">
+                            <span className="bg-card px-2 py-1 rounded text-light-text">
+                              {generatedLore.summary.characters} Characters
+                            </span>
+                            <span className="bg-card px-2 py-1 rounded text-light-text">
+                              {generatedLore.summary.locations} Locations
+                            </span>
+                            <span className="bg-card px-2 py-1 rounded text-light-text">
+                              {generatedLore.summary.items} Items
+                            </span>
+                            <span className="bg-card px-2 py-1 rounded text-light-text">
+                              {generatedLore.summary.organizations} Organizations
+                            </span>
+                            <span className="bg-card px-2 py-1 rounded text-light-text">
+                              {generatedLore.summary.moments} Moments
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* AI Action Buttons */}
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        {!generatedLore ? (
+                          <button
+                            onClick={handleGenerateLore}
+                            disabled={isGenerating || storyDescription.trim().length < 10}
+                            className="flex-1 sm:flex-initial px-6 py-3 bg-accent text-white-text rounded-lg font-medium flex items-center justify-center gap-2 hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
+                          >
+                            {isGenerating ? (
+                              <>
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                Generating Lore...
+                              </>
+                            ) : (
+                              <>
+                                <Sparkles className="w-4 h-4" />
+                                Generate Lore
+                              </>
+                            )}
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              onClick={handleLoadGeneratedLore}
+                              disabled={loadingDemo}
+                              className="flex-1 px-6 py-3 bg-accent text-white-text rounded-lg font-medium flex items-center justify-center gap-2 hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
+                            >
+                              {loadingDemo ? (
+                                <>
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                  Loading Data...
+                                </>
+                              ) : (
+                                <>
+                                  <Book className="w-4 h-4" />
+                                  Load This Data
+                                </>
+                              )}
+                            </button>
+                            <button
+                              onClick={() => {
+                                setGeneratedLore(null);
+                                setGenerateError(null);
+                              }}
+                              disabled={loadingDemo}
+                              className="px-6 py-3 bg-card border border-card-on-card text-white-text rounded-lg font-medium hover:border-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              Try Different Story
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
                   </div>
 
-                  {/* Error Message */}
-                  {generateError && (
-                    <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-red-400 text-sm">
-                      {generateError}
+                  {/* Divider */}
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-card-on-card"></div>
                     </div>
-                  )}
-
-                  {/* Generated Lore Preview */}
-                  {generatedLore && (
-                    <div className="bg-accent/10 border border-accent/30 rounded-lg p-4 space-y-3">
-                      <div className="flex items-center gap-2 text-accent font-semibold">
-                        <Sparkles className="w-4 h-4" />
-                        <span>Generated: {generatedLore.lore_data.story_name}</span>
-                      </div>
-                      <p className="text-sm text-light-text">
-                        {generatedLore.lore_data.story_description}
-                      </p>
-                      <div className="flex flex-wrap gap-2 text-xs">
-                        <span className="bg-card px-2 py-1 rounded text-light-text">
-                          {generatedLore.summary.characters} Characters
-                        </span>
-                        <span className="bg-card px-2 py-1 rounded text-light-text">
-                          {generatedLore.summary.locations} Locations
-                        </span>
-                        <span className="bg-card px-2 py-1 rounded text-light-text">
-                          {generatedLore.summary.items} Items
-                        </span>
-                        <span className="bg-card px-2 py-1 rounded text-light-text">
-                          {generatedLore.summary.organizations} Organizations
-                        </span>
-                        <span className="bg-card px-2 py-1 rounded text-light-text">
-                          {generatedLore.summary.moments} Moments
-                        </span>
-                      </div>
+                    <div className="relative flex justify-center text-xs">
+                      <span className="bg-card px-3 py-1 text-light-text">Or choose a pre-made collection</span>
                     </div>
-                  )}
+                  </div>
 
-                  {/* Action Buttons */}
-                  <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                    {!generatedLore ? (
+                  {/* Pre-made Collections Section */}
+                  {collections.length > 0 && (
+                    <div className="space-y-4">
+                      <h4 className="text-sm font-semibold text-white-text flex items-center gap-2">
+                        <Book className="w-4 h-4" />
+                        Pre-made Collections
+                      </h4>
+
+                      <div className="space-y-3">
+                        {collections.map((collection) => (
+                          <button
+                            key={collection.id}
+                            onClick={() => setSelectedCollection(collection.id)}
+                            className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
+                              selectedCollection === collection.id
+                                ? 'bg-accent/10 border-accent'
+                                : 'bg-background border-card-on-card hover:border-accent/50'
+                            }`}
+                          >
+                            <div className="flex items-start gap-3">
+                              {/* Radio Button Indicator */}
+                              <div className="flex-shrink-0 mt-0.5">
+                                <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
+                                  selectedCollection === collection.id
+                                    ? 'border-accent'
+                                    : 'border-light-text'
+                                }`}>
+                                  {selectedCollection === collection.id && (
+                                    <div className="w-3 h-3 rounded-full bg-accent"></div>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Collection Info */}
+                              <div className="flex-1">
+                                <h4 className="text-sm font-semibold text-white-text mb-1">
+                                  {collection.name}
+                                </h4>
+                                <p className="text-xs text-light-text mb-2">
+                                  {collection.description}
+                                </p>
+                                <div className="flex flex-wrap gap-2 text-xs">
+                                  <span className="bg-card px-2 py-1 rounded text-light-text">
+                                    {collection.entity_counts.characters} Characters
+                                  </span>
+                                  <span className="bg-card px-2 py-1 rounded text-light-text">
+                                    {collection.entity_counts.locations} Locations
+                                  </span>
+                                  <span className="bg-card px-2 py-1 rounded text-light-text">
+                                    {collection.entity_counts.items} Items
+                                  </span>
+                                  <span className="bg-card px-2 py-1 rounded text-light-text">
+                                    {collection.entity_counts.organizations} Organizations
+                                  </span>
+                                  <span className="bg-card px-2 py-1 rounded text-light-text">
+                                    {collection.entity_counts.moments} Moments
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* Load Collection Button */}
                       <button
-                        onClick={handleGenerateLore}
-                        disabled={isGenerating || storyDescription.trim().length < 10}
-                        className="flex-1 sm:flex-initial px-6 py-3 bg-accent text-white-text rounded-lg font-medium flex items-center justify-center gap-2 hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
+                        onClick={() => selectedCollection && handleLoadDemoData(selectedCollection)}
+                        disabled={loadingDemo || !selectedCollection}
+                        className="w-full px-6 py-3 bg-accent text-white-text rounded-lg font-medium flex items-center justify-center gap-2 hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
                       >
-                        {isGenerating ? (
+                        {loadingDemo ? (
                           <>
                             <Loader2 className="w-4 h-4 animate-spin" />
-                            Generating Lore...
+                            Loading Data...
                           </>
                         ) : (
                           <>
-                            <Sparkles className="w-4 h-4" />
-                            Generate Lore
+                            <Book className="w-4 h-4" />
+                            Load Selected Collection
                           </>
                         )}
                       </button>
-                    ) : (
-                      <>
-                        <button
-                          onClick={handleLoadGeneratedLore}
-                          disabled={loadingDemo}
-                          className="flex-1 px-6 py-3 bg-accent text-white-text rounded-lg font-medium flex items-center justify-center gap-2 hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
-                        >
-                          {loadingDemo ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                              Loading Data...
-                            </>
-                          ) : (
-                            <>
-                              <Book className="w-4 h-4" />
-                              Load This Data
-                            </>
-                          )}
-                        </button>
-                        <button
-                          onClick={() => {
-                            setGeneratedLore(null);
-                            setGenerateError(null);
-                          }}
-                          disabled={loadingDemo}
-                          className="px-6 py-3 bg-card border border-card-on-card text-white-text rounded-lg font-medium hover:border-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          Generate Different Story
-                        </button>
-                      </>
-                    )}
-                  </div>
+                    </div>
+                  )}
+                </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Demo Data Card */}
-        <div className="mt-6 bg-card rounded-2xl border border-card-on-card overflow-hidden">
-          <div className="p-6 sm:p-8 space-y-6">
-            <div>
-              <h3 className="text-lg font-semibold text-white-text mb-4 flex items-center gap-2">
-                <Book className="w-5 h-5" />
-                Demo Collections
-              </h3>
+        {/* Current Demo Data Status (Only show when data exists) */}
+        {demoData?.exists && (
+          <div className="mt-6 bg-card rounded-2xl border border-card-on-card overflow-hidden">
+            <div className="p-6 sm:p-8 space-y-4">
+              <div>
+                <h3 className="text-lg font-semibold text-white-text mb-4 flex items-center gap-2">
+                  <Book className="w-5 h-5" />
+                  Demo Data Loaded
+                </h3>
 
-              <div className="space-y-4">
-                {/* Description */}
-                <p className="text-sm text-light-text leading-relaxed">
-                  Load sample story data to explore the app's features. Perfect for learning how to use Loretracker!
-                  All demo data is tagged and can be easily removed when you're ready to create your own content.
-                </p>
-
-                {/* Current Demo Data Status */}
-                {demoData && demoData.exists && (
-                  <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-4">
-                    <p className="text-sm text-green-400 font-medium mb-2">
-                      Demo data loaded: {demoData.total} entities
-                    </p>
-                    <div className="flex flex-wrap gap-2 text-xs">
-                      {demoData.breakdown.Character > 0 && (
-                        <span className="text-light-text">
-                          {demoData.breakdown.Character} Characters
-                        </span>
-                      )}
-                      {demoData.breakdown.Location > 0 && (
-                        <span className="text-light-text">
-                          {demoData.breakdown.Location} Locations
-                        </span>
-                      )}
-                      {demoData.breakdown.Item > 0 && (
-                        <span className="text-light-text">
-                          {demoData.breakdown.Item} Items
-                        </span>
-                      )}
-                      {demoData.breakdown.Organization > 0 && (
-                        <span className="text-light-text">
-                          {demoData.breakdown.Organization} Organizations
-                        </span>
-                      )}
-                      {demoData.breakdown.Moment > 0 && (
-                        <span className="text-light-text">
-                          {demoData.breakdown.Moment} Moments
-                        </span>
-                      )}
-                    </div>
+                <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-4 mb-4">
+                  <p className="text-sm text-green-400 font-medium mb-2">
+                    {demoData.total} entities loaded
+                  </p>
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    {demoData.breakdown.Character > 0 && (
+                      <span className="text-light-text">
+                        {demoData.breakdown.Character} Characters
+                      </span>
+                    )}
+                    {demoData.breakdown.Location > 0 && (
+                      <span className="text-light-text">
+                        {demoData.breakdown.Location} Locations
+                      </span>
+                    )}
+                    {demoData.breakdown.Item > 0 && (
+                      <span className="text-light-text">
+                        {demoData.breakdown.Item} Items
+                      </span>
+                    )}
+                    {demoData.breakdown.Organization > 0 && (
+                      <span className="text-light-text">
+                        {demoData.breakdown.Organization} Organizations
+                      </span>
+                    )}
+                    {demoData.breakdown.Moment > 0 && (
+                      <span className="text-light-text">
+                        {demoData.breakdown.Moment} Moments
+                      </span>
+                    )}
                   </div>
-                )}
+                </div>
 
-                {/* Collection Selection (Only show if no demo data exists) */}
-                {!demoData?.exists && collections.length > 0 && (
-                  <div className="space-y-3">
-                    {collections.map((collection) => (
-                      <button
-                        key={collection.id}
-                        onClick={() => setSelectedCollection(collection.id)}
-                        className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
-                          selectedCollection === collection.id
-                            ? 'bg-accent/10 border-accent'
-                            : 'bg-background border-card-on-card hover:border-accent/50'
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          {/* Radio Button Indicator */}
-                          <div className="flex-shrink-0 mt-0.5">
-                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
-                              selectedCollection === collection.id
-                                ? 'border-accent'
-                                : 'border-light-text'
-                            }`}>
-                              {selectedCollection === collection.id && (
-                                <div className="w-3 h-3 rounded-full bg-accent"></div>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Collection Info */}
-                          <div className="flex-1">
-                            <h4 className="text-sm font-semibold text-white-text mb-1">
-                              {collection.name}
-                            </h4>
-                            <p className="text-xs text-light-text mb-2">
-                              {collection.description}
-                            </p>
-                            <div className="flex flex-wrap gap-2 text-xs">
-                              <span className="bg-card px-2 py-1 rounded text-light-text">
-                                {collection.entity_counts.characters} Characters
-                              </span>
-                              <span className="bg-card px-2 py-1 rounded text-light-text">
-                                {collection.entity_counts.locations} Locations
-                              </span>
-                              <span className="bg-card px-2 py-1 rounded text-light-text">
-                                {collection.entity_counts.items} Items
-                              </span>
-                              <span className="bg-card px-2 py-1 rounded text-light-text">
-                                {collection.entity_counts.organizations} Organizations
-                              </span>
-                              <span className="bg-card px-2 py-1 rounded text-light-text">
-                                {collection.entity_counts.moments} Moments
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {/* Action Buttons */}
-                <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                  {!demoData?.exists ? (
+                {/* Clear Button */}
+                {!showDeleteConfirm ? (
+                  <button
+                    onClick={() => setShowDeleteConfirm(true)}
+                    disabled={loadingDemo}
+                    className="w-full px-6 py-3 bg-red-500/20 border border-red-500/50 text-red-400 rounded-lg font-medium flex items-center justify-center gap-2 hover:bg-red-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Clear Demo Data
+                  </button>
+                ) : (
+                  <div className="flex flex-col sm:flex-row gap-2">
                     <button
-                      onClick={() => selectedCollection && handleLoadDemoData(selectedCollection)}
-                      disabled={loadingDemo || !selectedCollection}
-                      className="flex-1 sm:flex-initial px-6 py-3 bg-accent text-white-text rounded-lg font-medium flex items-center justify-center gap-2 hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
+                      onClick={handleCleanupDemoData}
+                      disabled={loadingDemo}
+                      className="flex-1 px-6 py-3 bg-red-500 text-white-text rounded-lg font-medium flex items-center justify-center gap-2 hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
                     >
                       {loadingDemo ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin" />
-                          Loading Demo Data...
+                          Deleting...
                         </>
                       ) : (
                         <>
-                          <Book className="w-4 h-4" />
-                          Load Demo Data
+                          <Trash2 className="w-4 h-4" />
+                          Confirm Delete
                         </>
                       )}
                     </button>
-                  ) : (
-                    <>
-                      {!showDeleteConfirm ? (
-                        <button
-                          onClick={() => setShowDeleteConfirm(true)}
-                          disabled={loadingDemo}
-                          className="flex-1 sm:flex-initial px-6 py-3 bg-red-500/20 border border-red-500/50 text-red-400 rounded-lg font-medium flex items-center justify-center gap-2 hover:bg-red-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                          Clear Demo Data
-                        </button>
-                      ) : (
-                        <div className="flex-1 flex flex-col sm:flex-row gap-2">
-                          <button
-                            onClick={handleCleanupDemoData}
-                            disabled={loadingDemo}
-                            className="flex-1 px-6 py-3 bg-red-500 text-white-text rounded-lg font-medium flex items-center justify-center gap-2 hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
-                          >
-                            {loadingDemo ? (
-                              <>
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                                Deleting...
-                              </>
-                            ) : (
-                              <>
-                                <Trash2 className="w-4 h-4" />
-                                Confirm Delete
-                              </>
-                            )}
-                          </button>
-                          <button
-                            onClick={() => setShowDeleteConfirm(false)}
-                            disabled={loadingDemo}
-                            className="px-6 py-3 bg-card border border-card-on-card text-white-text rounded-lg font-medium hover:border-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
+                    <button
+                      onClick={() => setShowDeleteConfirm(false)}
+                      disabled={loadingDemo}
+                      className="px-6 py-3 bg-card border border-card-on-card text-white-text rounded-lg font-medium hover:border-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
-        </div>
+          )}
+        </>
 
         {/* Additional Info Card */}
         <div className="mt-6 bg-card rounded-xl border border-card-on-card p-6">

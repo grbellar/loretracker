@@ -4,6 +4,7 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import CharacterCount from '@tiptap/extension-character-count';
+import Link from '@tiptap/extension-link';
 import { useEffect } from 'react';
 
 interface EditorProps {
@@ -11,13 +12,15 @@ interface EditorProps {
   onUpdate?: (content: string) => void;
   onCharacterCountUpdate?: (count: number) => void;
   onWordCountUpdate?: (count: number) => void;
+  onEntityClick?: (entityId: string, entityType: 'character' | 'location' | 'item' | 'organization') => void;
 }
 
 export default function Editor({
   content = '',
   onUpdate,
   onCharacterCountUpdate,
-  onWordCountUpdate
+  onWordCountUpdate,
+  onEntityClick
 }: EditorProps) {
   const editor = useEditor({
     immediatelyRender: false,
@@ -31,11 +34,32 @@ export default function Editor({
         placeholder: "Click to start writing...",
       }),
       CharacterCount,
+      Link.configure({
+        openOnClick: false,
+        HTMLAttributes: {
+          class: 'text-accent hover:underline cursor-pointer',
+        },
+      }),
     ],
     content,
     editorProps: {
       attributes: {
         class: 'prose prose-invert max-w-none focus:outline-none',
+      },
+      handleClick(view, pos, event) {
+        const target = event.target as HTMLElement;
+        if (target.tagName === 'A') {
+          event.preventDefault();
+          const href = target.getAttribute('href');
+          if (href && onEntityClick) {
+            // Parse entity URL format: /entities/:type/:id
+            const match = href.match(/^\/entities\/(character|location|item|organization)\/(.+)$/);
+            if (match) {
+              const [, entityType, entityId] = match;
+              onEntityClick(entityId, entityType as any);
+            }
+          }
+        }
       },
     },
     onUpdate: ({ editor }) => {
@@ -132,6 +156,10 @@ export default function Editor({
           [&_.ProseMirror_.mention]:rounded
           [&_.ProseMirror_.mention]:cursor-pointer
           [&_.ProseMirror_.mention:hover]:bg-accent/30
+          [&_.ProseMirror_a]:text-accent
+          [&_.ProseMirror_a]:no-underline
+          [&_.ProseMirror_a:hover]:underline
+          [&_.ProseMirror_a]:cursor-pointer
         "
       />
     </div>
