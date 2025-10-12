@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { authApi } from '../services/api'
 
 interface User {
   id: string;
@@ -40,9 +41,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const checkAuth = async () => {
     try {
-      const response = await fetch('/api/auth/status', {
-        credentials: 'include',
-      })
+      const response = await authApi.status()
 
       if (response.ok) {
         const data = await response.json()
@@ -67,14 +66,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [])
 
   const login = async (username: string, password: string) => {
-    const response = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include',
-      body: JSON.stringify({ username, password }),
-    })
+    const response = await authApi.login(username, password)
 
     const data = await response.json()
 
@@ -86,14 +78,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }
 
   const signup = async (username: string, email: string, password: string) => {
-    const response = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include',
-      body: JSON.stringify({ username, email, password }),
-    })
+    const response = await authApi.register(username, email, password)
 
     const data = await response.json()
 
@@ -106,10 +91,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const logout = async () => {
     try {
-      await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'include',
-      })
+      await authApi.logout()
     } catch (err) {
       console.error('Logout error:', err)
     } finally {

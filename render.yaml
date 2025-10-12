@@ -16,6 +16,12 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # Backend API URL - auto-populated from backend service
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: loretracker-backend
+          property: host
 
   # Flask Backend API
   - type: web

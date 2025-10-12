@@ -20,7 +20,7 @@ class Config:
     # Session configuration
     SESSION_COOKIE_SECURE = False  # Set to True in production with HTTPS
     SESSION_COOKIE_HTTPONLY = True
-    SESSION_COOKIE_SAMESITE = 'Lax'
+    SESSION_COOKIE_SAMESITE = 'Lax'  # Will be overridden in production
     PERMANENT_SESSION_LIFETIME = 604800  # 7 days (in seconds)
 
 class DevelopmentConfig(Config):
@@ -40,6 +40,7 @@ class ProductionConfig(Config):
     DEBUG = False
     TESTING = False
     SESSION_COOKIE_SECURE = True
+    SESSION_COOKIE_SAMESITE = 'None'  # Required for cross-origin cookies with credentials
 
 config_by_name = {
     'development': DevelopmentConfig,
