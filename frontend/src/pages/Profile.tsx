@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { User, Mail, Calendar, Save, Moon, Sun, FileText, Book, Trash2, Loader2 } from 'lucide-react';
+import { User, Mail, Calendar, Save, Moon, Sun, FileText, Book, Trash2, Loader2, Sparkles } from 'lucide-react';
 
 interface UserData {
   id: string;
@@ -57,6 +57,12 @@ export default function Profile() {
   const [selectedCollection, setSelectedCollection] = useState<string | null>(null);
   const [loadingDemo, setLoadingDemo] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  // AI Generation state
+  const [storyDescription, setStoryDescription] = useState('');
+  const [generatedLore, setGeneratedLore] = useState<any | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchUserData();
@@ -225,6 +231,84 @@ export default function Profile() {
       }, 1500);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to cleanup demo data');
+    } finally {
+      setLoadingDemo(false);
+    }
+  };
+
+  const handleGenerateLore = async () => {
+    if (!storyDescription.trim() || storyDescription.trim().length < 10) {
+      setGenerateError('Please provide at least 10 characters describing your story');
+      return;
+    }
+
+    setIsGenerating(true);
+    setGenerateError(null);
+    setGeneratedLore(null);
+
+    try {
+      const response = await fetch('/api/demo/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ story_description: storyDescription }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to generate lore');
+      }
+
+      setGeneratedLore(data);
+      setGenerateError(null);
+    } catch (err) {
+      setGenerateError(err instanceof Error ? err.message : 'Failed to generate lore');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleLoadGeneratedLore = async () => {
+    if (!generatedLore?.lore_data) return;
+
+    setLoadingDemo(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/demo/populate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ demo_data: generatedLore.lore_data }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to load generated lore');
+      }
+
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+
+      // Clear generated lore
+      setGeneratedLore(null);
+      setStoryDescription('');
+
+      // Refresh demo data info
+      await fetchDemoDataInfo();
+
+      // Reload the page after a short delay to show all new data
+      setTimeout(() => {
+        window.location.href = '/characters';
+      }, 1500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load generated lore');
     } finally {
       setLoadingDemo(false);
     }
@@ -466,6 +550,136 @@ export default function Profile() {
             </div>
           </div>
         </div>
+
+        {/* Get Started with Story Data */}
+        {!demoData?.exists && (
+          <div className="mt-6 bg-card rounded-2xl border border-card-on-card overflow-hidden">
+            <div className="p-6 sm:p-8 space-y-6">
+              <div>
+                <h3 className="text-lg font-semibold text-white-text mb-4 flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-accent" />
+                  Get Started with Story Data
+                </h3>
+
+                <div className="space-y-6">
+                  {/* Description */}
+                  <p className="text-sm text-light-text leading-relaxed">
+                    The best way to learn Loretracker is to explore it with a story you love! Generate custom lore for your favorite universe using AI,
+                    or choose from our pre-made collections. All demo data is tagged and can be easily removed when you're ready to create your own content.
+                  </p>
+
+                  {/* Input Field */}
+                  <div>
+                    <label className="block text-sm font-medium text-light-text mb-2">
+                      Describe your story
+                    </label>
+                    <textarea
+                      value={storyDescription}
+                      onChange={(e) => setStoryDescription(e.target.value)}
+                      placeholder="Example: A cyberpunk story about hackers in Neo Tokyo fighting against corporate AI..."
+                      disabled={isGenerating}
+                      className="w-full px-4 py-3 bg-background border border-card-on-card rounded-lg text-white-text placeholder:text-light-text focus:outline-none focus:border-accent transition-colors disabled:opacity-50 resize-none"
+                      rows={4}
+                    />
+                    <p className="text-xs text-light-text mt-1">
+                      Minimum 10 characters
+                    </p>
+                  </div>
+
+                  {/* Error Message */}
+                  {generateError && (
+                    <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-red-400 text-sm">
+                      {generateError}
+                    </div>
+                  )}
+
+                  {/* Generated Lore Preview */}
+                  {generatedLore && (
+                    <div className="bg-accent/10 border border-accent/30 rounded-lg p-4 space-y-3">
+                      <div className="flex items-center gap-2 text-accent font-semibold">
+                        <Sparkles className="w-4 h-4" />
+                        <span>Generated: {generatedLore.lore_data.story_name}</span>
+                      </div>
+                      <p className="text-sm text-light-text">
+                        {generatedLore.lore_data.story_description}
+                      </p>
+                      <div className="flex flex-wrap gap-2 text-xs">
+                        <span className="bg-card px-2 py-1 rounded text-light-text">
+                          {generatedLore.summary.characters} Characters
+                        </span>
+                        <span className="bg-card px-2 py-1 rounded text-light-text">
+                          {generatedLore.summary.locations} Locations
+                        </span>
+                        <span className="bg-card px-2 py-1 rounded text-light-text">
+                          {generatedLore.summary.items} Items
+                        </span>
+                        <span className="bg-card px-2 py-1 rounded text-light-text">
+                          {generatedLore.summary.organizations} Organizations
+                        </span>
+                        <span className="bg-card px-2 py-1 rounded text-light-text">
+                          {generatedLore.summary.moments} Moments
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Action Buttons */}
+                  <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                    {!generatedLore ? (
+                      <button
+                        onClick={handleGenerateLore}
+                        disabled={isGenerating || storyDescription.trim().length < 10}
+                        className="flex-1 sm:flex-initial px-6 py-3 bg-accent text-white-text rounded-lg font-medium flex items-center justify-center gap-2 hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
+                      >
+                        {isGenerating ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Generating Lore...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-4 h-4" />
+                            Generate Lore
+                          </>
+                        )}
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          onClick={handleLoadGeneratedLore}
+                          disabled={loadingDemo}
+                          className="flex-1 px-6 py-3 bg-accent text-white-text rounded-lg font-medium flex items-center justify-center gap-2 hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
+                        >
+                          {loadingDemo ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              Loading Data...
+                            </>
+                          ) : (
+                            <>
+                              <Book className="w-4 h-4" />
+                              Load This Data
+                            </>
+                          )}
+                        </button>
+                        <button
+                          onClick={() => {
+                            setGeneratedLore(null);
+                            setGenerateError(null);
+                          }}
+                          disabled={loadingDemo}
+                          className="px-6 py-3 bg-card border border-card-on-card text-white-text rounded-lg font-medium hover:border-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Generate Different Story
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Demo Data Card */}
         <div className="mt-6 bg-card rounded-2xl border border-card-on-card overflow-hidden">

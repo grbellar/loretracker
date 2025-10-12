@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, Settings, BookOpen, Users, MapPin, Swords, User, Building2, Package } from 'lucide-react';
+import { Search, BookOpen, Users, MapPin, Swords, User, Building2, Package } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface StatCardProps {
@@ -366,10 +366,6 @@ export default function Dashboard() {
 
             {/* Right side controls */}
             <div className="flex items-center gap-3">
-              <button className="p-2.5 bg-card border border-card-on-card rounded-lg text-light-text hover:text-white-text hover:border-accent transition-colors">
-                <Settings className="w-5 h-5" />
-              </button>
-
               {/* Search bar */}
               <div className="relative w-full lg:w-64">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-light-text" />

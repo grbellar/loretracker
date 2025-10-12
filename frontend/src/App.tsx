@@ -7,6 +7,7 @@ import Toast from './components/Toast'
 import Entity from './pages/Entity'
 import EntityDetail from './pages/EntityDetail'
 import Dashboard from './pages/Dashboard'
+import Timeline from './pages/Timeline'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 import Profile from './pages/Profile'
@@ -107,7 +108,7 @@ function AppLayout() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/timeline" element={<div className="flex-1 p-4 sm:p-8 text-white-text pt-[73px] lg:pt-8">Timeline - Coming Soon</div>} />
+        <Route path="/timeline" element={<Timeline />} />
         <Route path="/characters" element={<Entity />} />
         <Route path="/characters/:id" element={<EntityDetail />} />
         <Route path="/locations" element={<Entity />} />
