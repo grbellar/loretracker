@@ -1,10 +1,14 @@
 from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
 from neo4j_db import neo4j_db
+from repositories import CharacterRepository
 
-graph_bp = Blueprint('graph', __name__)
+characters_bp = Blueprint('characters', __name__)
 
-@graph_bp.route('/characters', methods=['GET'])
+# Initialize repository
+character_repo = CharacterRepository(neo4j_db)
+
+@characters_bp.route('/all', methods=['GET'])
 @login_required
 def get_characters():
     """
@@ -14,26 +18,17 @@ def get_characters():
         JSON list of characters belonging to the user
     """
     try:
-        # SECURITY: Always filter by current_user.id - never trust user input for this!
-        query = """
-        MATCH (c:Character {user_id: $user_id})
-        RETURN c.id as id, c.name as name, c.description as description,
-               c.created_at as created_at
-        ORDER BY c.created_at DESC
-        """
-
-        results = neo4j_db.execute_query(query, {'user_id': current_user.id})
-
+        characters = character_repo.find_all_by_user(current_user.id)
         return jsonify({
-            'characters': results,
-            'count': len(results)
+            'characters': characters,
+            'count': len(characters)
         }), 200
 
     except Exception as e:
         return jsonify({'error': f'Failed to fetch characters: {str(e)}'}), 500
 
 
-@graph_bp.route('/characters', methods=['POST'])
+@characters_bp.route('/create', methods=['POST'])
 @login_required
 def create_character():
     """
@@ -52,43 +47,30 @@ def create_character():
             return jsonify({'error': 'No data provided'}), 400
 
         name = data.get('name', '').strip()
-        description = data.get('description', '').strip()
+        description = data.get('description', '').strip() or None
 
         if not name:
             return jsonify({'error': 'Character name is required'}), 400
 
-        # SECURITY: Always set user_id from current_user - NEVER from request data!
-        query = """
-        CREATE (c:Character {
-            id: randomUUID(),
-            user_id: $user_id,
-            name: $name,
-            description: $description,
-            created_at: datetime()
-        })
-        RETURN c.id as id, c.name as name, c.description as description,
-               c.created_at as created_at
-        """
+        character = character_repo.create(
+            user_id=current_user.id,
+            name=name,
+            description=description
+        )
 
-        results = neo4j_db.execute_write(query, {
-            'user_id': current_user.id,
-            'name': name,
-            'description': description
-        })
-
-        if not results:
+        if not character:
             return jsonify({'error': 'Failed to create character'}), 500
 
         return jsonify({
             'message': 'Character created successfully',
-            'character': results[0]
+            'character': character
         }), 201
 
     except Exception as e:
         return jsonify({'error': f'Failed to create character: {str(e)}'}), 500
 
 
-@graph_bp.route('/characters/<character_id>', methods=['GET'])
+@characters_bp.route('/get/<character_id>', methods=['GET'])
 @login_required
 def get_character(character_id):
     """
@@ -98,28 +80,18 @@ def get_character(character_id):
         character_id: UUID of the character
     """
     try:
-        # SECURITY: Always filter by both character_id AND user_id
-        query = """
-        MATCH (c:Character {id: $character_id, user_id: $user_id})
-        RETURN c.id as id, c.name as name, c.description as description,
-               c.created_at as created_at
-        """
+        character = character_repo.find_by_id(character_id, current_user.id)
 
-        results = neo4j_db.execute_query(query, {
-            'character_id': character_id,
-            'user_id': current_user.id
-        })
-
-        if not results:
+        if not character:
             return jsonify({'error': 'Character not found'}), 404
 
-        return jsonify({'character': results[0]}), 200
+        return jsonify({'character': character}), 200
 
     except Exception as e:
         return jsonify({'error': f'Failed to fetch character: {str(e)}'}), 500
 
 
-@graph_bp.route('/characters/<character_id>', methods=['DELETE'])
+@characters_bp.route('/delete/<character_id>', methods=['DELETE'])
 @login_required
 def delete_character(character_id):
     """
@@ -129,19 +101,9 @@ def delete_character(character_id):
         character_id: UUID of the character
     """
     try:
-        # SECURITY: Always filter by both character_id AND user_id
-        query = """
-        MATCH (c:Character {id: $character_id, user_id: $user_id})
-        DELETE c
-        RETURN count(c) as deleted_count
-        """
+        deleted = character_repo.delete(character_id, current_user.id)
 
-        results = neo4j_db.execute_write(query, {
-            'character_id': character_id,
-            'user_id': current_user.id
-        })
-
-        if not results or results[0]['deleted_count'] == 0:
+        if not deleted:
             return jsonify({'error': 'Character not found'}), 404
 
         return jsonify({'message': 'Character deleted successfully'}), 200
@@ -150,7 +112,7 @@ def delete_character(character_id):
         return jsonify({'error': f'Failed to delete character: {str(e)}'}), 500
 
 
-@graph_bp.route('/test-connection', methods=['GET'])
+@characters_bp.route('/test-connection', methods=['GET'])
 @login_required
 def test_connection():
     """

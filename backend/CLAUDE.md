@@ -70,6 +70,9 @@ backend/
 ├── models/             # PostgreSQL database models
 │   ├── __init__.py
 │   └── user.py         # User model with UUID and bcrypt
+├── repositories/       # Neo4j data access layer (Repository Pattern)
+│   ├── __init__.py
+│   └── character_repository.py  # Character CRUD operations
 └── routes/             # API routes
     ├── __init__.py
     ├── auth.py         # Authentication endpoints
@@ -245,6 +248,7 @@ curl -X DELETE http://localhost:5001/api/graph/characters/550e8400-e29b-41d4-a71
 
 ### Architecture
 - **Modular Structure**: Organized routes and models
+- **Repository Pattern**: Data access layer for Neo4j operations
 - **Application Factory Pattern**: Clean initialization and testing support
 - **CORS Support**: Configured for frontend communication
 - **Environment Configuration**: Separate configs for dev/test/production
@@ -270,3 +274,115 @@ def get_data():
 ```
 
 The `@login_required` decorator ensures only authenticated users can access endpoints, and `current_user.id` ensures they only see their own data.
+
+## Repository Pattern for Neo4j
+
+### Overview
+
+The repository pattern provides a clean separation between the data access layer and business logic. All Neo4j database operations for a specific node type are encapsulated in a dedicated repository class.
+
+### Benefits
+
+- ✅ **Single Source of Truth**: All queries for a node type in one place
+- ✅ **Consistency**: Standardized structure for all nodes of the same type
+- ✅ **Security**: Multi-tenant filtering baked into every method
+- ✅ **Testability**: Easy to mock repositories in unit tests
+- ✅ **Maintainability**: Changes to query structure only need to happen once
+- ✅ **Type Safety**: Type hints for better IDE support and documentation
+- ✅ **Reusability**: Same repository methods used across multiple routes
+
+### Structure
+
+```python
+# repositories/character_repository.py
+class CharacterRepository:
+    def __init__(self, neo4j_db):
+        self.db = neo4j_db
+
+    def find_all_by_user(self, user_id: str) -> List[Dict[str, Any]]:
+        """Get all characters for a user"""
+        # Cypher query here
+
+    def find_by_id(self, character_id: str, user_id: str) -> Optional[Dict[str, Any]]:
+        """Get a specific character (with user isolation)"""
+        # Cypher query here
+
+    def create(self, user_id: str, name: str, description: str = None) -> Dict[str, Any]:
+        """Create a new character"""
+        # Cypher query here
+
+    def update(self, character_id: str, user_id: str, **kwargs) -> Optional[Dict[str, Any]]:
+        """Update a character (only if owned by user)"""
+        # Cypher query here
+
+    def delete(self, character_id: str, user_id: str) -> bool:
+        """Delete a character (only if owned by user)"""
+        # Cypher query here
+```
+
+### Usage in Routes
+
+Routes remain clean and focused on HTTP concerns:
+
+```python
+# routes/graph.py
+from repositories import CharacterRepository
+
+character_repo = CharacterRepository(neo4j_db)
+
+@graph_bp.route('/characters', methods=['GET'])
+@login_required
+def get_characters():
+    try:
+        characters = character_repo.find_all_by_user(current_user.id)
+        return jsonify({'characters': characters, 'count': len(characters)}), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@graph_bp.route('/characters', methods=['POST'])
+@login_required
+def create_character():
+    data = request.get_json()
+    character = character_repo.create(
+        user_id=current_user.id,
+        name=data['name'],
+        description=data.get('description')
+    )
+    return jsonify({'character': character}), 201
+```
+
+### Adding New Node Types
+
+To add a new node type (e.g., Location, Event), create a new repository:
+
+1. Create `repositories/location_repository.py`
+2. Implement the same CRUD methods
+3. Import and use in routes
+4. Update `repositories/__init__.py` to export the new repository
+
+Example:
+```python
+# repositories/location_repository.py
+class LocationRepository:
+    def __init__(self, neo4j_db):
+        self.db = neo4j_db
+
+    def find_all_by_user(self, user_id: str) -> List[Dict[str, Any]]:
+        query = """
+        MATCH (l:Location {user_id: $user_id})
+        RETURN l.id as id, l.name as name, l.description as description
+        ORDER BY l.name
+        """
+        return self.db.execute_query(query, {'user_id': user_id})
+
+    # ... other CRUD methods
+```
+
+### Best Practices
+
+1. **Always require `user_id`**: Every method must accept and filter by user_id
+2. **Type hints**: Use type hints for all parameters and return values
+3. **Docstrings**: Document what each method does
+4. **Consistent naming**: Use standard CRUD naming (find_*, create, update, delete)
+5. **Error handling**: Let exceptions bubble up to routes for consistent error responses
+6. **Validation**: Basic validation can live in repositories, but complex business logic belongs in services
