@@ -20,9 +20,24 @@ def create_app(config_name=None):
     neo4j_db.init_app(app)
 
     # Configure CORS with explicit settings
+    # In production, FRONTEND_URL will be set by Render (from render.yaml)
+    frontend_url = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
+    allowed_origins = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
+
+    # Add production frontend URL if it exists
+    if frontend_url and frontend_url not in allowed_origins:
+        # Render provides URLs without https://, so we need to add it
+        if not frontend_url.startswith('http'):
+            allowed_origins.append(f'https://{frontend_url}')
+        else:
+            allowed_origins.append(frontend_url)
+
     CORS(app, resources={
         r"/api/*": {
-            "origins": ["http://localhost:5173", "http://127.0.0.1:5173"],
+            "origins": allowed_origins,
             "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
             "allow_headers": ["Content-Type"],
             "supports_credentials": True
