@@ -9,6 +9,7 @@ from .locations import locations_bp
 from .items import items_bp
 from .organizations import organizations_bp
 from .relationships import relationships_bp
+from .labels import labels_bp
 
 # List of all blueprints to register
 blueprints = [
@@ -19,5 +20,6 @@ blueprints = [
     (locations_bp, '/api/locations'),
     (items_bp, '/api/items'),
     (organizations_bp, '/api/organizations'),
-    (relationships_bp, '/api/relationships')
+    (relationships_bp, '/api/relationships'),
+    (labels_bp, '/api/labels')
 ]

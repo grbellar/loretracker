@@ -7,6 +7,7 @@ from .location_repository import LocationRepository
 from .item_repository import ItemRepository
 from .organization_repository import OrganizationRepository
 from .relationship_repository import RelationshipRepository
+from .label_repository import LabelRepository
 
 __all__ = [
     'CharacterRepository',
@@ -14,5 +15,6 @@ __all__ = [
     'LocationRepository',
     'ItemRepository',
     'OrganizationRepository',
-    'RelationshipRepository'
+    'RelationshipRepository',
+    'LabelRepository'
 ]

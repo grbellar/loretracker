@@ -77,7 +77,8 @@ backend/
 │   ├── location_repository.py       # Location CRUD operations
 │   ├── item_repository.py           # Item CRUD operations
 │   ├── organization_repository.py   # Organization CRUD operations
-│   └── relationship_repository.py   # Graph relationship operations
+│   ├── relationship_repository.py   # Graph relationship operations
+│   └── label_repository.py          # Label operations for nodes and relationships
 └── routes/             # API routes
     ├── __init__.py
     ├── auth.py            # Authentication endpoints
@@ -87,7 +88,8 @@ backend/
     ├── locations.py       # Location endpoints (multi-tenant)
     ├── items.py           # Item endpoints (multi-tenant)
     ├── organizations.py   # Organization endpoints (multi-tenant)
-    └── relationships.py   # Graph relationship endpoints (multi-tenant)
+    ├── relationships.py   # Graph relationship endpoints (multi-tenant)
+    └── labels.py          # Label endpoints for categorization (multi-tenant)
 ```
 
 ## API Endpoints
@@ -148,6 +150,19 @@ backend/
 - `GET /api/relationships/entities-in-moment/<moment_id>` - Get entities in a moment
   - Query params: `entity_type` (optional: Character/Location/Item/Organization)
 - `DELETE /api/relationships/delete/<relationship_id>` - Delete a relationship
+
+### Labels (`/api/labels`) - All endpoints require authentication
+- `POST /api/labels/create-on-node` - Create a label on a node
+- `POST /api/labels/create-on-relationship` - Create a label on a relationship
+- `GET /api/labels/for-node/<node_id>` - Get all labels for a node
+  - Query params: `node_type` (required: Character/Location/Item/Organization/Moment)
+- `GET /api/labels/for-relationship/<relationship_id>` - Get all labels for a relationship
+- `GET /api/labels/all` - Get all labels for current user
+  - Query params: `text` (optional) - Filter by label text
+- `GET /api/labels/nodes-with-label` - Find nodes with a specific label
+  - Query params: `text` (required), `node_type` (optional)
+- `PUT /api/labels/update/<label_id>` - Update a label
+- `DELETE /api/labels/delete/<label_id>` - Delete a label
 
 ## Authentication API Usage
 
@@ -724,6 +739,210 @@ curl -X GET "http://localhost:5001/api/relationships/for-entity/character-uuid?t
 ```bash
 curl -X DELETE http://localhost:5001/api/relationships/delete/relationship-uuid \
   -b cookies.txt
+```
+
+## Labels API Usage (Neo4j)
+
+All label endpoints require authentication. Include the session cookie from login.
+
+Labels provide a flexible way to categorize and tag both nodes (entities, moments) and relationships with custom metadata. You can use labels to organize your story elements (e.g., "Main Character", "Villain", "Important Location", "Secret Relationship").
+
+### Create a label on a node
+```bash
+curl -X POST http://localhost:5001/api/labels/create-on-node \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -d '{
+    "node_id": "character-uuid-here",
+    "node_type": "Character",
+    "label_text": "Main Character",
+    "color": "#FF5733"
+  }'
+```
+
+Response (201):
+```json
+{
+  "message": "Label created successfully",
+  "label": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "text": "Main Character",
+    "color": "#FF5733",
+    "created_at": "2025-10-12T12:00:00Z",
+    "created_by": "user-uuid",
+    "target_id": "character-uuid-here",
+    "target_node_type": "Character"
+  }
+}
+```
+
+### Create a label on a relationship
+```bash
+curl -X POST http://localhost:5001/api/labels/create-on-relationship \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -d '{
+    "relationship_id": "relationship-uuid-here",
+    "label_text": "Secret",
+    "color": "#9B59B6"
+  }'
+```
+
+Response (201):
+```json
+{
+  "message": "Label created successfully",
+  "label": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "text": "Secret",
+    "color": "#9B59B6",
+    "created_at": "2025-10-12T12:00:00Z",
+    "created_by": "user-uuid",
+    "target_relationship_id": "relationship-uuid-here",
+    "relationship_type": "EXISTS_IN",
+    "source_id": "source-uuid",
+    "target_id": "target-uuid"
+  }
+}
+```
+
+### Get all labels for a node
+```bash
+curl -X GET "http://localhost:5001/api/labels/for-node/character-uuid?node_type=Character" \
+  -b cookies.txt
+```
+
+Response (200):
+```json
+{
+  "labels": [
+    {
+      "id": "label-uuid",
+      "text": "Main Character",
+      "color": "#FF5733",
+      "created_at": "2025-10-12T12:00:00Z"
+    },
+    {
+      "id": "label-uuid-2",
+      "text": "Hero",
+      "color": "#3498DB",
+      "created_at": "2025-10-12T12:05:00Z"
+    }
+  ],
+  "count": 2
+}
+```
+
+### Get all labels for a relationship
+```bash
+curl -X GET http://localhost:5001/api/labels/for-relationship/relationship-uuid \
+  -b cookies.txt
+```
+
+### Get all your labels
+```bash
+# Get all labels
+curl -X GET http://localhost:5001/api/labels/all \
+  -b cookies.txt
+
+# Filter by label text
+curl -X GET "http://localhost:5001/api/labels/all?text=Main Character" \
+  -b cookies.txt
+```
+
+Response (200):
+```json
+{
+  "labels": [
+    {
+      "id": "label-uuid",
+      "text": "Main Character",
+      "color": "#FF5733",
+      "created_at": "2025-10-12T12:00:00Z",
+      "target_type": "node",
+      "target_id": "character-uuid",
+      "target_type_detail": "Character"
+    },
+    {
+      "id": "label-uuid-2",
+      "text": "Main Character",
+      "color": "#FF5733",
+      "created_at": "2025-10-12T12:10:00Z",
+      "target_type": "node",
+      "target_id": "character-uuid-2",
+      "target_type_detail": "Character"
+    }
+  ],
+  "count": 2
+}
+```
+
+### Find nodes with a specific label
+```bash
+# Find all nodes with label "Main Character"
+curl -X GET "http://localhost:5001/api/labels/nodes-with-label?text=Main Character" \
+  -b cookies.txt
+
+# Filter by node type
+curl -X GET "http://localhost:5001/api/labels/nodes-with-label?text=Important&node_type=Location" \
+  -b cookies.txt
+```
+
+Response (200):
+```json
+{
+  "nodes": [
+    {
+      "id": "character-uuid",
+      "type": "Character",
+      "name": "Aragorn",
+      "description": "Ranger of the North",
+      "created_at": "2025-10-12T12:00:00Z",
+      "label_id": "label-uuid",
+      "label_text": "Main Character",
+      "label_color": "#FF5733"
+    }
+  ],
+  "count": 1
+}
+```
+
+### Update a label
+```bash
+curl -X PUT http://localhost:5001/api/labels/update/label-uuid \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -d '{
+    "label_text": "Protagonist",
+    "color": "#E74C3C"
+  }'
+```
+
+Response (200):
+```json
+{
+  "message": "Label updated successfully",
+  "label": {
+    "id": "label-uuid",
+    "text": "Protagonist",
+    "color": "#E74C3C",
+    "created_at": "2025-10-12T12:00:00Z",
+    "target_type": "node"
+  }
+}
+```
+
+### Delete a label
+```bash
+curl -X DELETE http://localhost:5001/api/labels/delete/label-uuid \
+  -b cookies.txt
+```
+
+Response (200):
+```json
+{
+  "message": "Label deleted successfully"
+}
 ```
 
 ## Features

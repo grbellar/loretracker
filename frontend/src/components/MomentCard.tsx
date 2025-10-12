@@ -36,21 +36,18 @@ export default function MomentCard({
   const displayContent = isExpanded ? content : content.slice(0, 120) + (content.length > 120 ? '...' : '');
 
   return (
-    <div className="relative pl-8 pb-6 group">
-      {/* Timeline line */}
-      <div className="absolute left-[6px] top-0 bottom-0 w-1 bg-accent/40 rounded-full" />
-
-      {/* Timeline dot */}
+    <div className="relative pb-6 group flex items-start gap-0">
+      {/* Horizontal connecting line */}
       {isExpanded ? (
-        // Larger active dot - hollow with thicker ring
-        <div className="absolute left-[0px] top-2 w-5 h-5 rounded-full bg-card-on-card border-[3px] border-accent z-10" />
+        // Thicker line for expanded moments
+        <div className="flex-shrink-0 w-8 h-[2px] mt-6 bg-accent" />
       ) : (
-        // Smaller inactive dot
-        <div className="absolute left-[3px] top-2 w-3 h-3 rounded-full bg-card-on-card border-2 border-accent/60 z-10" />
+        // Thinner line for collapsed moments
+        <div className="flex-shrink-0 w-8 h-[1px] mt-6 bg-accent/60" />
       )}
 
       <div className={`
-        rounded-lg p-4 transition-all
+        flex-1 rounded-lg p-4 transition-all
         ${isExpanded
           ? 'bg-card-on-card border-2 border-accent'
           : 'bg-card hover:bg-card-on-card cursor-pointer'
