@@ -229,7 +229,7 @@ export const demoApi = {
     }),
   cleanup: () =>
     apiFetch('/api/demo/cleanup', {
-      method: 'POST',
+      method: 'DELETE',
     }),
   generate: (data: any) =>
     apiFetch('/api/demo/generate', {

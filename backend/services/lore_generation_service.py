@@ -28,12 +28,13 @@ class LoreGenerationService:
     """
 
     # Hardcoded entity counts for consistent output
+    # Reduced from 10 to 5 moments for faster generation (under 30s timeout)
     ENTITY_COUNTS = {
         'characters': 3,
         'locations': 3,
         'items': 3,
         'organizations': 3,
-        'moments': 10
+        'moments': 5  # Reduced from 10 for faster response
     }
 
     def __init__(self):
@@ -94,7 +95,7 @@ You must return ONLY valid JSON matching this exact schema:
     {
       "title": "string - Moment title",
       "summary": "string - Brief summary (1 sentence)",
-      "content": "string - Detailed narrative (3-5 paragraphs)",
+      "content": "string - Detailed narrative (2-3 paragraphs)",
       "timestamp": "string - When this occurred in the story timeline"
     }
   ],
@@ -111,8 +112,8 @@ You must return ONLY valid JSON matching this exact schema:
 }
 
 REQUIREMENTS:
-- Generate EXACTLY 3 characters, 3 locations, 3 items, 3 organizations, and 10 moments
-- Each moment should be 3-5 paragraphs of narrative content
+- Generate EXACTLY 3 characters, 3 locations, 3 items, 3 organizations, and 5 moments
+- Each moment should be 2-3 paragraphs of narrative content
 - Create relationships connecting entities to moments (using EXISTS_IN primarily)
 - Ensure all relationship source_entity and target_entity names match exactly with entity names defined above
 - Make the content rich, detailed, and immersive
@@ -129,7 +130,7 @@ Create exactly:
 - 3 important locations
 - 3 significant items
 - 3 key organizations
-- 10 compelling moments (narrative chapters/scenes)
+- 5 compelling moments (narrative chapters/scenes)
 
 Make sure to create relationships connecting characters, locations, items, and organizations to the moments where they appear."""
 
@@ -166,7 +167,7 @@ Make sure to create relationships connecting characters, locations, items, and o
                 ],
                 response_format={"type": "json_object"},  # Ensures valid JSON output
                 temperature=0.8,  # Creative but not too random
-                max_tokens=4000,  # Enough for detailed content
+                max_tokens=2500,  # Reduced from 4000 for faster generation
                 store=True        # Enable logging in OpenAI dashboard
             )
 
