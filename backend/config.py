@@ -40,10 +40,13 @@ class ProductionConfig(Config):
     DEBUG = False
     TESTING = False
     SESSION_COOKIE_SECURE = True
-    SESSION_COOKIE_SAMESITE = 'None'  # Required for cross-origin cookies with credentials
+    # Changed to 'Lax' since we're using subdomain (api.loretracker.com)
+    SESSION_COOKIE_SAMESITE = 'Lax'
+    SESSION_COOKIE_DOMAIN = '.loretracker.com'  # Works for both app.loretracker.com and api.loretracker.com
     REMEMBER_COOKIE_SECURE = True
     REMEMBER_COOKIE_HTTPONLY = True
-    REMEMBER_COOKIE_SAMESITE = 'None'  # Must match session cookie
+    REMEMBER_COOKIE_SAMESITE = 'Lax'  # Changed from 'None' for subdomain
+    REMEMBER_COOKIE_DOMAIN = '.loretracker.com'  # Shared across subdomains
     SESSION_REFRESH_EACH_REQUEST = True  # Prevent session expiration on activity
 
 config_by_name = {
