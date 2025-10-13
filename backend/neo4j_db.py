@@ -17,10 +17,11 @@ class Neo4jConnection:
         self.driver = GraphDatabase.driver(
             uri,
             auth=(username, password),
-            max_connection_lifetime=3600,  # 1 hour
+            max_connection_lifetime=300,    # 5 minutes - cycle connections frequently
             max_connection_pool_size=50,    # Increased pool size
             connection_timeout=30,          # 30 second timeout
-            connection_acquisition_timeout=60  # 60 second acquisition timeout
+            connection_acquisition_timeout=60,  # 60 second acquisition timeout
+            liveness_check_timeout_ms=5000  # Verify connections before use (5s)
         )
 
         # Test connection
@@ -59,7 +60,7 @@ class Neo4jConnection:
 
     def execute_query(self, query, parameters=None):
         """
-        Execute a query and return results
+        Execute a read query and return results
 
         Args:
             query: Cypher query string
@@ -68,10 +69,13 @@ class Neo4jConnection:
         Returns:
             List of records with Neo4j types converted to JSON-serializable types
         """
-        with self.get_session() as session:
-            result = session.run(query, parameters or {})
+        def _execute_read(tx):
+            result = tx.run(query, parameters or {})
             records = [record.data() for record in result]
             return [self._convert_neo4j_types(record) for record in records]
+
+        with self.get_session() as session:
+            return session.execute_read(_execute_read)
 
     def execute_write(self, query, parameters=None):
         """
@@ -84,10 +88,13 @@ class Neo4jConnection:
         Returns:
             List of records with Neo4j types converted to JSON-serializable types
         """
-        with self.get_session() as session:
-            result = session.run(query, parameters or {})
+        def _execute_write(tx):
+            result = tx.run(query, parameters or {})
             records = [record.data() for record in result]
             return [self._convert_neo4j_types(record) for record in records]
+
+        with self.get_session() as session:
+            return session.execute_write(_execute_write)
 
 # Global Neo4j connection instance
 neo4j_db = Neo4jConnection()
