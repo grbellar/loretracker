@@ -21,7 +21,7 @@ class Neo4jConnection:
             max_connection_pool_size=50,    # Increased pool size
             connection_timeout=30,          # 30 second timeout
             connection_acquisition_timeout=60,  # 60 second acquisition timeout
-            liveness_check_timeout_ms=5000  # Verify connections before use (5s)
+            liveness_check_timeout=30.0     # Check connection health after 30s idle (seconds)
         )
 
         # Test connection
