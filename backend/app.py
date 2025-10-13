@@ -44,12 +44,16 @@ def create_app(config_name=None):
         else:
             allowed_origins.append(custom_domain)
 
+    # Log allowed origins for debugging
+    print(f"[CORS] Allowed origins: {allowed_origins}")
+
     CORS(app, resources={
         r"/api/*": {
             "origins": allowed_origins,
             "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-            "allow_headers": ["Content-Type"],
-            "supports_credentials": True
+            "allow_headers": ["Content-Type", "Authorization"],
+            "supports_credentials": True,
+            "expose_headers": ["Content-Type"]
         }
     })
 

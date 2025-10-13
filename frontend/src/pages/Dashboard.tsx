@@ -173,7 +173,7 @@ function ActivityItemComponent({ item }: ActivityItemProps) {
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm text-white-text">
-          {action} {label.toLowerCase()} <span className="text-accent">&quot;{item.name || 'Untitled'}&quot;</span>
+          {action} {label.toLowerCase()} <span className="text-accent">"{item.name || 'Untitled'}"</span>
         </p>
         <p className="text-xs text-light-text mt-1 flex items-center gap-1">
           <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -385,7 +385,7 @@ export default function Dashboard() {
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold text-white-text mb-2">Universe Dashboard</h1>
               <p className="text-light-text text-sm sm:text-base">
-                Welcome back to the {universeName} Universe. Here&apos;s what&apos;s happening in your universe.
+                Welcome back to the {universeName} Universe. Here's what's happening in your universe.
               </p>
             </div>
 

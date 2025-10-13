@@ -8,7 +8,8 @@
       "Read(//Users/grantbellar/gDev/loretracker/backend/**)",
       "Bash(npm install:*)",
       "Bash(npm run build:*)",
-      "Read(//Users/grantbellar/gDev/loretracker/**)"
+      "Read(//Users/grantbellar/gDev/loretracker/**)",
+      "Bash(npm run lint)"
     ],
     "deny": [],
     "ask": []
