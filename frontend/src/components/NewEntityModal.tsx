@@ -2,6 +2,7 @@
 
 import { X, Save } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { charactersApi, locationsApi, itemsApi, organizationsApi } from '../services/api';
 
 interface NewEntityModalProps {
   isOpen: boolean;
@@ -16,12 +17,12 @@ const entityTypes = [
   'Organization',
 ];
 
-// Map entity types to their API endpoints
-const entityTypeToEndpoint: Record<string, string> = {
-  'Character': '/api/characters/create',
-  'Location': '/api/locations/create',
-  'Item': '/api/items/create',
-  'Organization': '/api/organizations/create',
+// Map entity types to their API clients
+const entityTypeToApi: Record<string, any> = {
+  'Character': charactersApi,
+  'Location': locationsApi,
+  'Item': itemsApi,
+  'Organization': organizationsApi,
 };
 
 export default function NewEntityModal({ isOpen, onClose, onSuccess }: NewEntityModalProps) {
@@ -70,9 +71,9 @@ export default function NewEntityModal({ isOpen, onClose, onSuccess }: NewEntity
       return;
     }
 
-    // Get the appropriate endpoint
-    const endpoint = entityTypeToEndpoint[entityType];
-    if (!endpoint) {
+    // Get the appropriate API client
+    const api = entityTypeToApi[entityType];
+    if (!api) {
       setError('Invalid entity type selected');
       return;
     }
@@ -80,16 +81,9 @@ export default function NewEntityModal({ isOpen, onClose, onSuccess }: NewEntity
     setIsLoading(true);
 
     try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include', // Include cookies for authentication
-        body: JSON.stringify({
-          name: name.trim(),
-          description: notes.trim() || undefined,
-        }),
+      const response = await api.create({
+        name: name.trim(),
+        description: notes.trim() || undefined,
       });
 
       const data = await response.json();

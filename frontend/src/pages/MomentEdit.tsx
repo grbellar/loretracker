@@ -5,6 +5,7 @@ import Editor from '../components/Editor';
 import EntityQuickLook from '../components/EntityQuickLook';
 import Toast from '../components/Toast';
 import { entityDetectionService } from '../services/entityDetectionService';
+import { momentsApi, labelsApi } from '../services/api';
 
 interface Moment {
   id: string;
@@ -97,9 +98,7 @@ export default function MomentEdit() {
     try {
       setLoading(true);
       // Include ?full=true to get complete content, not just preview
-      const response = await fetch(`/api/moments/get/${momentId}?full=true`, {
-        credentials: 'include',
-      });
+      const response = await momentsApi.get(momentId, true);
 
       if (!response.ok) {
         throw new Error(`Failed to fetch moment: ${response.status}`);
@@ -128,9 +127,7 @@ export default function MomentEdit() {
     if (!momentId) return;
 
     try {
-      const response = await fetch(`/api/labels/for-node/${momentId}?node_type=Moment`, {
-        credentials: 'include',
-      });
+      const response = await labelsApi.forNode(momentId, 'Moment');
 
       if (response.ok) {
         const data = await response.json();
@@ -145,18 +142,11 @@ export default function MomentEdit() {
     if (!momentId || !labelText.trim()) return;
 
     try {
-      const response = await fetch('/api/labels/create-on-node', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          node_id: momentId,
-          node_type: 'Moment',
-          label_text: labelText.trim(),
-          color: '#6366F1',
-        }),
+      const response = await labelsApi.createOnNode({
+        node_id: momentId,
+        node_type: 'Moment',
+        label_text: labelText.trim(),
+        color: '#6366F1',
       });
 
       if (response.ok) {
@@ -178,15 +168,8 @@ export default function MomentEdit() {
     if (!newText.trim()) return;
 
     try {
-      const response = await fetch(`/api/labels/update/${labelId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          label_text: newText.trim(),
-        }),
+      const response = await labelsApi.update(labelId, {
+        label_text: newText.trim(),
       });
 
       if (response.ok) {
@@ -250,23 +233,9 @@ export default function MomentEdit() {
       setIsSaving(true);
       const startTime = Date.now();
 
-      const url = momentId
-        ? `/api/moments/update/${momentId}`
-        : '/api/moments/create';
-
-      const method = momentId ? 'PUT' : 'POST';
-
-      const response = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          title,
-          content,
-        }),
-      });
+      const response = momentId
+        ? await momentsApi.update(momentId, { title, content })
+        : await momentsApi.create({ title, content });
 
       if (!response.ok) {
         throw new Error(`Failed to save moment: ${response.status}`);

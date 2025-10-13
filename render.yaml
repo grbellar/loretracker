@@ -16,12 +16,9 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      # Backend API URL - auto-populated from backend service
+      # Backend API URL for production (must be manually set to your backend URL)
       - key: VITE_API_URL
-        fromService:
-          type: web
-          name: loretracker-backend
-          property: host
+        sync: false  # Set manually in Render dashboard to https://loretracker-backend.onrender.com
 
   # Flask Backend API
   - type: web
@@ -55,12 +52,14 @@ services:
       - key: SECRET_KEY
         generateValue: true  # Auto-generate secure secret
 
-      # Frontend URL for CORS (auto-populated from frontend service)
+      # Frontend URL for CORS (must be manually set)
+      # Note: Render's fromService doesn't include https://, so set manually
       - key: FRONTEND_URL
-        fromService:
-          type: web
-          name: loretracker-frontend
-          property: host
+        sync: false  # Set manually in Render dashboard to https://loretracker-frontend.onrender.com
+
+      # Custom domain for CORS (set manually if using custom domain)
+      - key: CUSTOM_DOMAIN
+        value: https://app.loretracker.com
 
 databases:
   # PostgreSQL database

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Search, Grid3x3, List, ChevronDown } from 'lucide-react';
 import EntityListCard from '../components/EntityListCard';
+import { charactersApi, locationsApi, itemsApi, organizationsApi } from '../services/api';
 
 interface EntityItem {
   id: string;
@@ -18,7 +19,7 @@ interface EntityConfig {
   pluralLabel: string;
   singularLabel: string;
   description: string;
-  apiEndpoint: string;
+  api: any;
   apiKey: string;
 }
 
@@ -28,7 +29,7 @@ const entityConfigs: Record<string, EntityConfig> = {
     pluralLabel: 'Characters',
     singularLabel: 'character',
     description: 'Browse and manage all characters in your universe.',
-    apiEndpoint: '/api/characters/all',
+    api: charactersApi,
     apiKey: 'characters'
   },
   '/locations': {
@@ -36,7 +37,7 @@ const entityConfigs: Record<string, EntityConfig> = {
     pluralLabel: 'Locations',
     singularLabel: 'location',
     description: 'Browse and manage all locations in your universe.',
-    apiEndpoint: '/api/locations/all',
+    api: locationsApi,
     apiKey: 'locations'
   },
   '/items': {
@@ -44,7 +45,7 @@ const entityConfigs: Record<string, EntityConfig> = {
     pluralLabel: 'Items',
     singularLabel: 'item',
     description: 'Browse and manage all items in your universe.',
-    apiEndpoint: '/api/items/all',
+    api: itemsApi,
     apiKey: 'items'
   },
   '/organizations': {
@@ -52,7 +53,7 @@ const entityConfigs: Record<string, EntityConfig> = {
     pluralLabel: 'Organizations',
     singularLabel: 'organization',
     description: 'Browse and manage all organizations in your universe.',
-    apiEndpoint: '/api/organizations/all',
+    api: organizationsApi,
     apiKey: 'organizations'
   }
 };
@@ -79,9 +80,7 @@ export default function Entity() {
 
     try {
       setLoading(true);
-      const response = await fetch(config.apiEndpoint, {
-        credentials: 'include',
-      });
+      const response = await config.api.getAll();
 
       if (!response.ok) {
         throw new Error(`Failed to fetch ${config.pluralLabel.toLowerCase()}: ${response.status}`);

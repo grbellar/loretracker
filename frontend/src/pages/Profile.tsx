@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { User, Mail, Calendar, Save, Moon, Sun, FileText, Book, Trash2, Loader2, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
+import { authApi, demoApi } from '../services/api';
 
 interface UserData {
   id: string;
@@ -90,9 +91,7 @@ export default function Profile() {
   const fetchUserData = async () => {
     try {
       setLoading(true);
-      const response = await fetch('/api/auth/me', {
-        credentials: 'include',
-      });
+      const response = await authApi.me();
 
       if (!response.ok) {
         throw new Error('Failed to fetch user data');
@@ -152,9 +151,7 @@ export default function Profile() {
 
   const fetchDemoDataInfo = async () => {
     try {
-      const response = await fetch('/api/demo/check', {
-        credentials: 'include',
-      });
+      const response = await demoApi.check();
 
       if (response.ok) {
         const data = await response.json();
@@ -167,7 +164,7 @@ export default function Profile() {
 
   const fetchCollections = async () => {
     try {
-      const response = await fetch('/api/demo/collections');
+      const response = await demoApi.collections();
 
       if (response.ok) {
         const data = await response.json();
@@ -187,14 +184,7 @@ export default function Profile() {
     setError(null);
 
     try {
-      const response = await fetch('/api/demo/populate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ collection_id: collectionId }),
-      });
+      const response = await demoApi.populate({ collection_id: collectionId });
 
       const data = await response.json();
 
@@ -225,10 +215,7 @@ export default function Profile() {
     setShowDeleteConfirm(false);
 
     try {
-      const response = await fetch('/api/demo/cleanup', {
-        method: 'DELETE',
-        credentials: 'include',
-      });
+      const response = await demoApi.cleanup();
 
       const data = await response.json();
 
@@ -264,14 +251,7 @@ export default function Profile() {
     setGeneratedLore(null);
 
     try {
-      const response = await fetch('/api/demo/generate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ story_description: storyDescription }),
-      });
+      const response = await demoApi.generate({ story_description: storyDescription });
 
       const data = await response.json();
 
@@ -295,14 +275,7 @@ export default function Profile() {
     setError(null);
 
     try {
-      const response = await fetch('/api/demo/populate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ demo_data: generatedLore.lore_data }),
-      });
+      const response = await demoApi.populate({ demo_data: generatedLore.lore_data });
 
       const data = await response.json();
 

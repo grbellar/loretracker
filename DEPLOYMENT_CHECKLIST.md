@@ -67,11 +67,12 @@ npm run dev
 - [x] `OPENAI_API_KEY` - Manual (already set)
 - [x] `SECRET_KEY` - Auto-generated
 - [x] `FLASK_ENV` - Set to "production"
-- [x] `FRONTEND_URL` - Auto from frontend service
+- [ ] `FRONTEND_URL` - **MUST SET MANUALLY** - `https://loretracker-frontend.onrender.com`
+- [x] `CUSTOM_DOMAIN` - Set in render.yaml to `https://app.loretracker.com`
 
 **Frontend (loretracker-frontend):**
 - [x] `NODE_ENV` - Set to "production"
-- [ ] `VITE_API_URL` - **NEW** - Auto from backend service (verify after deploy)
+- [ ] `VITE_API_URL` - **MUST SET MANUALLY** - `https://loretracker-backend.onrender.com`
 
 ## Deployment Steps
 
@@ -108,21 +109,24 @@ git push origin main
    - Frontend should show `VITE_API_URL` being set
    - Backend should start without errors
 
-### Step 3: Verify Environment Variables
+### Step 3: **MANUAL STEP** - Set Environment Variables
 
-**After deployment completes:**
+**IMPORTANT:** Render's `fromService` doesn't work as expected. You must manually set these:
 
-1. **Check Frontend Env Vars:**
-   - Go to `loretracker-frontend` service
-   - Click "Environment" tab
-   - Verify `VITE_API_URL` is set and points to backend
-   - Should be: `https://loretracker-backend.onrender.com`
+1. **Frontend Environment Variables:**
+   - Go to `loretracker-frontend` service → Environment tab
+   - Add/Update: `VITE_API_URL=https://loretracker-backend.onrender.com`
+   - Click "Save Changes"
+   - **Manually trigger redeploy** (env vars require rebuild for Vite)
 
-2. **Check Backend Env Vars:**
-   - Go to `loretracker-backend` service
-   - Click "Environment" tab
-   - Verify `FRONTEND_URL` is set and points to frontend
-   - Should be: `https://loretracker-frontend.onrender.com`
+2. **Backend Environment Variables:**
+   - Go to `loretracker-backend` service → Environment tab
+   - Add/Update: `FRONTEND_URL=https://loretracker-frontend.onrender.com`
+   - Verify: `CUSTOM_DOMAIN=https://app.loretracker.com`
+   - Click "Save Changes"
+   - Backend will auto-redeploy
+
+**See `RENDER_ENV_SETUP.md` for detailed step-by-step instructions.**
 
 ### Step 4: Test Production
 

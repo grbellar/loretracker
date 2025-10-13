@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Search, BookOpen, Filter, Plus, ChevronDown, ChevronUp, BookOpenCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import MomentCard from '../components/MomentCard';
+import { momentsApi } from '../services/api';
 
 interface Moment {
   id: string;
@@ -49,10 +50,8 @@ export default function Timeline() {
     try {
       setLoading(true);
 
-      // Fetch moments from the API
-      const momentsRes = await fetch('/api/moments/all', {
-        credentials: 'include',
-      });
+      // Fetch moments from the API using API client
+      const momentsRes = await momentsApi.getAll();
 
       if (momentsRes.ok) {
         const momentsData = await momentsRes.json();
@@ -129,15 +128,8 @@ export default function Timeline() {
     try {
       setIsCreatingMoment(true);
 
-      // Create a new moment with minimal data
-      const response = await fetch('/api/moments/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({}), // Empty body - backend will use defaults
-      });
+      // Create a new moment with minimal data using API client
+      const response = await momentsApi.create({});
 
       if (!response.ok) {
         throw new Error('Failed to create moment');

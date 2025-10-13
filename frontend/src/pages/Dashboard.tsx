@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Search, BookOpen, Users, MapPin, Swords, User, Building2, Package } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { charactersApi, locationsApi, itemsApi, organizationsApi, momentsApi } from '../services/api';
 
 interface StatCardProps {
   icon: React.ComponentType<{ className?: string }>;
@@ -245,13 +246,13 @@ export default function Dashboard() {
     try {
       setLoading(true);
 
-      // Fetch all data in parallel
+      // Fetch all data in parallel using API client
       const [charactersRes, locationsRes, itemsRes, organizationsRes, momentsRes] = await Promise.all([
-        fetch('/api/characters/all', { credentials: 'include' }),
-        fetch('/api/locations/all', { credentials: 'include' }),
-        fetch('/api/items/all', { credentials: 'include' }),
-        fetch('/api/organizations/all', { credentials: 'include' }),
-        fetch('/api/moments/all', { credentials: 'include' }),
+        charactersApi.getAll(),
+        locationsApi.getAll(),
+        itemsApi.getAll(),
+        organizationsApi.getAll(),
+        momentsApi.getAll(),
       ]);
 
       // Check if all requests succeeded

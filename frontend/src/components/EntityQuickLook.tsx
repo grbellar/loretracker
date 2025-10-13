@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, ChevronDown, ChevronUp } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { charactersApi, locationsApi, itemsApi, organizationsApi, momentsApi } from '../services/api';
 
 interface EntityData {
   id: string;
@@ -25,22 +26,22 @@ interface EntityQuickLookProps {
 const entityConfig = {
   character: {
     label: 'CHARACTER',
-    apiEndpoint: '/api/characters',
+    api: charactersApi,
     routePath: '/characters'
   },
   location: {
     label: 'LOCATION',
-    apiEndpoint: '/api/locations',
+    api: locationsApi,
     routePath: '/locations'
   },
   item: {
     label: 'ITEM',
-    apiEndpoint: '/api/items',
+    api: itemsApi,
     routePath: '/items'
   },
   organization: {
     label: 'ORGANIZATION',
-    apiEndpoint: '/api/organizations',
+    api: organizationsApi,
     routePath: '/organizations'
   }
 };
@@ -62,9 +63,7 @@ export default function EntityQuickLook({ entityId, entityType, onClose }: Entit
   const fetchEntity = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${config.apiEndpoint}/get/${entityId}`, {
-        credentials: 'include',
-      });
+      const response = await config.api.get(entityId);
 
       if (response.ok) {
         const data = await response.json();
@@ -80,9 +79,7 @@ export default function EntityQuickLook({ entityId, entityType, onClose }: Entit
 
   const fetchMoments = async () => {
     try {
-      const response = await fetch(`/api/moments/all?entity_id=${entityId}&entity_type=${entityType}`, {
-        credentials: 'include',
-      });
+      const response = await momentsApi.getAll({ entity_id: entityId, entity_type: entityType });
 
       if (response.ok) {
         const data = await response.json();

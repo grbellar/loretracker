@@ -5,6 +5,8 @@
  * for automatic entity linking in the editor.
  */
 
+import { charactersApi, locationsApi, itemsApi, organizationsApi } from './api';
+
 export interface Entity {
   id: string;
   name: string;
@@ -70,12 +72,12 @@ class EntityDetectionService {
 
   private async _doFetch(): Promise<void> {
     try {
-      // Fetch all entity types in parallel
+      // Fetch all entity types in parallel using API client
       const [charactersRes, locationsRes, itemsRes, organizationsRes] = await Promise.all([
-        fetch('/api/characters/all', { credentials: 'include' }),
-        fetch('/api/locations/all', { credentials: 'include' }),
-        fetch('/api/items/all', { credentials: 'include' }),
-        fetch('/api/organizations/all', { credentials: 'include' }),
+        charactersApi.getAll(),
+        locationsApi.getAll(),
+        itemsApi.getAll(),
+        organizationsApi.getAll(),
       ]);
 
       const [charactersData, locationsData, itemsData, organizationsData] = await Promise.all([

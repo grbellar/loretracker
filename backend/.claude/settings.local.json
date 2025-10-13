@@ -5,7 +5,8 @@
       "Read(//Users/grantbellar/gDev/loretracker/frontend/**)",
       "Read(//Users/grantbellar/gDev/loretracker/frontend/src/**)",
       "Read(//Users/grantbellar/gDev/loretracker/**)",
-      "Bash(npm run build)"
+      "Bash(npm run build)",
+      "Bash(grep:*)"
     ],
     "deny": [],
     "ask": []

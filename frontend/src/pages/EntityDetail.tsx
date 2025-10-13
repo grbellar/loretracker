@@ -7,6 +7,7 @@ import RelationshipsPanel from '../components/RelationshipsPanel';
 import MomentsList from '../components/MomentsList';
 import Toast from '../components/Toast';
 import Editor from '../components/Editor';
+import { charactersApi, locationsApi, itemsApi, organizationsApi, momentsApi, labelsApi, getApiUrl } from '../services/api';
 
 interface EntityData {
   id: string;
@@ -78,6 +79,20 @@ const entityConfigs: Record<string, EntityConfig> = {
   }
 };
 
+// Helper function to get the API client for an entity type
+const getEntityApi = (type: EntityType) => {
+  switch (type) {
+    case 'character':
+      return charactersApi;
+    case 'location':
+      return locationsApi;
+    case 'item':
+      return itemsApi;
+    case 'organization':
+      return organizationsApi;
+  }
+};
+
 export default function EntityDetail() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
@@ -138,9 +153,8 @@ export default function EntityDetail() {
 
     try {
       setLoading(true);
-      const response = await fetch(`${config.apiEndpoint}/get/${id}`, {
-        credentials: 'include',
-      });
+      const api = getEntityApi(config.type);
+      const response = await api.get(id);
 
       if (!response.ok) {
         throw new Error(`Failed to fetch ${config.singularLabel.toLowerCase()}: ${response.status}`);
@@ -166,9 +180,7 @@ export default function EntityDetail() {
     if (!config || !id) return;
 
     try {
-      const response = await fetch(`/api/moments/all?entity_id=${id}&entity_type=${config.type}`, {
-        credentials: 'include',
-      });
+      const response = await momentsApi.getAll({ entity_id: id, entity_type: config.type });
 
       if (response.ok) {
         const data = await response.json();
@@ -186,9 +198,7 @@ export default function EntityDetail() {
     try {
       // Capitalize first letter for node_type (Character, Location, etc.)
       const nodeType = config.singularLabel;
-      const response = await fetch(`/api/labels/for-node/${id}?node_type=${nodeType}`, {
-        credentials: 'include',
-      });
+      const response = await labelsApi.forNode(id, nodeType);
 
       if (response.ok) {
         const data = await response.json();
@@ -205,18 +215,11 @@ export default function EntityDetail() {
 
     try {
       const nodeType = config.singularLabel;
-      const response = await fetch('/api/labels/create-on-node', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          node_id: id,
-          node_type: nodeType,
-          label_text: labelText.trim(),
-          color: '#6366F1', // Default indigo color
-        }),
+      const response = await labelsApi.createOnNode({
+        node_id: id,
+        node_type: nodeType,
+        label_text: labelText.trim(),
+        color: '#6366F1', // Default indigo color
       });
 
       if (response.ok) {
@@ -255,15 +258,8 @@ export default function EntityDetail() {
     }
 
     try {
-      const response = await fetch(`/api/labels/update/${labelId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          label_text: newText.trim(),
-        }),
+      const response = await labelsApi.update(labelId, {
+        label_text: newText.trim(),
       });
 
       if (response.ok) {
@@ -369,16 +365,10 @@ export default function EntityDetail() {
       setIsSaving(true);
       const startTime = Date.now();
 
-      const response = await fetch(`${config.apiEndpoint}/update/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          name: editedName,
-          description: editedDescription,
-        }),
+      const api = getEntityApi(config.type);
+      const response = await api.update(id, {
+        name: editedName,
+        description: editedDescription,
       });
 
       if (!response.ok) {
@@ -455,10 +445,8 @@ export default function EntityDetail() {
     }
 
     try {
-      const response = await fetch(`${config.apiEndpoint}/delete/${id}`, {
-        method: 'DELETE',
-        credentials: 'include',
-      });
+      const api = getEntityApi(config.type);
+      const response = await api.delete(id);
 
       if (!response.ok) {
         throw new Error(`Failed to delete ${config.singularLabel.toLowerCase()}: ${response.status}`);
