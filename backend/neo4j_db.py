@@ -13,7 +13,15 @@ class Neo4jConnection:
         username = app.config['NEO4J_USERNAME']
         password = app.config['NEO4J_PASSWORD']
 
-        self.driver = GraphDatabase.driver(uri, auth=(username, password))
+        # Configure driver with production-ready settings
+        self.driver = GraphDatabase.driver(
+            uri,
+            auth=(username, password),
+            max_connection_lifetime=3600,  # 1 hour
+            max_connection_pool_size=50,    # Increased pool size
+            connection_timeout=30,          # 30 second timeout
+            connection_acquisition_timeout=60  # 60 second acquisition timeout
+        )
 
         # Test connection
         try:
