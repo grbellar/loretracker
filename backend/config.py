@@ -41,6 +41,10 @@ class ProductionConfig(Config):
     TESTING = False
     SESSION_COOKIE_SECURE = True
     SESSION_COOKIE_SAMESITE = 'None'  # Required for cross-origin cookies with credentials
+    REMEMBER_COOKIE_SECURE = True
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = 'None'  # Must match session cookie
+    SESSION_REFRESH_EACH_REQUEST = True  # Prevent session expiration on activity
 
 config_by_name = {
     'development': DevelopmentConfig,
