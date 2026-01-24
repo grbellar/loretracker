@@ -114,7 +114,7 @@ class OrganizationRepository:
         # Serialize attributes dict to JSON string
         attributes_json = json.dumps(attributes or {})
 
-        results = self.db.execute_query(query, {
+        results = self.db.execute_write(query, {
             'id': organization_id,
             'user_id': user_id,
             'name': name,
@@ -175,7 +175,7 @@ class OrganizationRepository:
                o.updated_at as updated_at
         """
 
-        results = self.db.execute_query(query, params)
+        results = self.db.execute_write(query, params)
         if results:
             result = results[0]
             # Deserialize attributes back to dict for response
@@ -200,7 +200,7 @@ class OrganizationRepository:
         DELETE o
         RETURN count(o) as deleted_count
         """
-        results = self.db.execute_query(query, {
+        results = self.db.execute_write(query, {
             'organization_id': organization_id,
             'user_id': user_id
         })

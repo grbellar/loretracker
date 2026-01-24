@@ -320,7 +320,7 @@ class DemoDataService:
             RETURN count(DISTINCT n) as entity_count, sum(rel_count) as relationship_count, count(DISTINCT l) as label_count
             """
 
-            results = self.character_repo.db.execute_query(delete_query, {
+            results = self.character_repo.db.execute_write(delete_query, {
                 'user_id': user_id,
                 'label_text': self.DEMO_LABEL_TEXT
             })

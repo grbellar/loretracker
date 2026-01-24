@@ -117,7 +117,7 @@ class MomentRepository:
                m.updated_at as updated_at
         """
 
-        results = self.db.execute_query(query, {
+        results = self.db.execute_write(query, {
             'id': moment_id,
             'user_id': user_id,
             'title': title,
@@ -187,7 +187,7 @@ class MomentRepository:
                m.updated_at as updated_at
         """
 
-        results = self.db.execute_query(query, params)
+        results = self.db.execute_write(query, params)
         return results[0] if results else None
 
     def delete(self, moment_id: str, user_id: str) -> bool:
@@ -206,7 +206,7 @@ class MomentRepository:
         DELETE m
         RETURN count(m) as deleted_count
         """
-        results = self.db.execute_query(query, {
+        results = self.db.execute_write(query, {
             'moment_id': moment_id,
             'user_id': user_id
         })

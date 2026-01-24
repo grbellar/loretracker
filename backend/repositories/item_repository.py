@@ -114,7 +114,7 @@ class ItemRepository:
         # Serialize attributes dict to JSON string
         attributes_json = json.dumps(attributes or {})
 
-        results = self.db.execute_query(query, {
+        results = self.db.execute_write(query, {
             'id': item_id,
             'user_id': user_id,
             'name': name,
@@ -175,7 +175,7 @@ class ItemRepository:
                i.updated_at as updated_at
         """
 
-        results = self.db.execute_query(query, params)
+        results = self.db.execute_write(query, params)
         if results:
             result = results[0]
             # Deserialize attributes back to dict for response
@@ -200,7 +200,7 @@ class ItemRepository:
         DELETE i
         RETURN count(i) as deleted_count
         """
-        results = self.db.execute_query(query, {
+        results = self.db.execute_write(query, {
             'item_id': item_id,
             'user_id': user_id
         })

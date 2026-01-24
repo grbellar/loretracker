@@ -82,7 +82,7 @@ class LabelRepository:
             'created_at': created_at
         }
 
-        results = self.db.execute_query(query, params)
+        results = self.db.execute_write(query, params)
         return results[0] if results else None
 
     def create_label_on_relationship(
@@ -143,7 +143,7 @@ class LabelRepository:
             'created_at': created_at
         }
 
-        results = self.db.execute_query(query, params)
+        results = self.db.execute_write(query, params)
         return results[0] if results else None
 
     def find_labels_for_node(
@@ -343,7 +343,7 @@ class LabelRepository:
             l.target_type as target_type
         """
 
-        results = self.db.execute_query(query, params)
+        results = self.db.execute_write(query, params)
         return results[0] if results else None
 
     def delete_label(
@@ -367,7 +367,7 @@ class LabelRepository:
         RETURN count(l) as deleted_count
         """
 
-        results = self.db.execute_query(query, {
+        results = self.db.execute_write(query, {
             'label_id': label_id,
             'user_id': user_id
         })
@@ -394,7 +394,7 @@ class LabelRepository:
         RETURN count(l) as deleted_count
         """
 
-        results = self.db.execute_query(query, {
+        results = self.db.execute_write(query, {
             'node_id': node_id,
             'user_id': user_id
         })
@@ -424,7 +424,7 @@ class LabelRepository:
         RETURN count(l) as deleted_count
         """
 
-        results = self.db.execute_query(query, {
+        results = self.db.execute_write(query, {
             'relationship_id': relationship_id,
             'user_id': user_id
         })

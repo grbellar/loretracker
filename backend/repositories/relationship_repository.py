@@ -85,7 +85,7 @@ class RelationshipRepository:
             **rel_props
         }
 
-        results = self.db.execute_query(query, params)
+        results = self.db.execute_write(query, params)
         return results[0] if results else None
 
     def find_relationships_for_entity(
@@ -226,7 +226,7 @@ class RelationshipRepository:
         RETURN count(r) as deleted_count
         """
 
-        results = self.db.execute_query(query, {
+        results = self.db.execute_write(query, {
             'relationship_id': relationship_id,
             'user_id': user_id
         })
@@ -253,7 +253,7 @@ class RelationshipRepository:
         RETURN count(r) as deleted_count
         """
 
-        results = self.db.execute_query(query, {
+        results = self.db.execute_write(query, {
             'node_id': node_id,
             'user_id': user_id
         })

@@ -114,7 +114,7 @@ class LocationRepository:
         # Serialize attributes dict to JSON string
         attributes_json = json.dumps(attributes or {})
 
-        results = self.db.execute_query(query, {
+        results = self.db.execute_write(query, {
             'id': location_id,
             'user_id': user_id,
             'name': name,
@@ -175,7 +175,7 @@ class LocationRepository:
                l.updated_at as updated_at
         """
 
-        results = self.db.execute_query(query, params)
+        results = self.db.execute_write(query, params)
         if results:
             result = results[0]
             # Deserialize attributes back to dict for response
@@ -200,7 +200,7 @@ class LocationRepository:
         DELETE l
         RETURN count(l) as deleted_count
         """
-        results = self.db.execute_query(query, {
+        results = self.db.execute_write(query, {
             'location_id': location_id,
             'user_id': user_id
         })

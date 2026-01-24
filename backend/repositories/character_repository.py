@@ -93,7 +93,7 @@ class CharacterRepository:
                c.created_at as created_at, c.updated_at as updated_at
         """
 
-        results = self.db.execute_query(query, {
+        results = self.db.execute_write(query, {
             'id': character_id,
             'user_id': user_id,
             'name': name,
@@ -144,7 +144,7 @@ class CharacterRepository:
                c.created_at as created_at, c.updated_at as updated_at
         """
 
-        results = self.db.execute_query(query, params)
+        results = self.db.execute_write(query, params)
         return results[0] if results else None
 
     def delete(self, character_id: str, user_id: str) -> bool:
@@ -163,7 +163,7 @@ class CharacterRepository:
         DELETE c
         RETURN count(c) as deleted_count
         """
-        results = self.db.execute_query(query, {
+        results = self.db.execute_write(query, {
             'character_id': character_id,
             'user_id': user_id
         })
